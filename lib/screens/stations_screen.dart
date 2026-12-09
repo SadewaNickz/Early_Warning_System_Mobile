@@ -88,8 +88,9 @@ class _StationsScreenState extends State<StationsScreen> {
         IconButton(
           icon: const Icon(Icons.refresh_rounded, color: AppTheme.brandGreen, size: 21),
           tooltip: 'Segarkan data',
-          onPressed: () {
-            _dataService.refreshData();
+          onPressed: () async {
+            await _dataService.refreshData();
+            if (!context.mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
                 content: Text('Data sensor stasiun telah diperbarui'),

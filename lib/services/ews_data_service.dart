@@ -1,7 +1,19 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
 import '../models/station_model.dart';
 import '../models/log_model.dart';
 import '../models/user_model.dart';
+
+const gatewayMode = String.fromEnvironment('EWS_MODE', defaultValue: 'SIMULATION');
+
+Uri gatewayUri(String path, Map<String, String> query) {
+  const configured = String.fromEnvironment('EWS_API_URL');
+  final android = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  final base = configured.isNotEmpty ? configured : 'http://${android ? '10.0.2.2' : 'localhost'}:8000';
+  return Uri.parse(base).resolve(path).replace(queryParameters: query);
+}
 
 class EwsDataService extends ChangeNotifier {
   // Singleton pattern for easy global access
@@ -9,127 +21,68 @@ class EwsDataService extends ChangeNotifier {
   factory EwsDataService() => _instance;
   EwsDataService._internal();
 
-  // User Presets
-  final List<UserModel> userPresets = const [
-    UserModel(
-      id: 'DPU-OP-01',
-      name: 'Alvin / Operator DPU',
-      role: 'Operator Command Room',
-      agency: 'Dinas Pekerjaan Umum Kota Semarang',
-      initials: 'AP',
-    ),
-    UserModel(
-      id: 'UPTD-RP-04',
-      name: 'Pak Tedi / Petugas Pompa',
-      role: 'Operator Rumah Pompa',
-      agency: 'UPTD Drainase & Rumah Pompa Semarang',
-      initials: 'PT',
-    ),
-    UserModel(
-      id: 'DPU-STR-02',
-      name: 'Pak Taufiq / Pak Fahmi',
-      role: 'Kepala UPTD / Pejabat Struktural',
-      agency: 'Dinas Pekerjaan Umum Kota Semarang',
-      initials: 'TF',
-    ),
-  ];
+  late UserModel currentUser;
+  String? _token;
+  bool get isAuthenticated => _token != null;
+  Map<String, String> get authHeaders => {'Authorization': 'Bearer ${_token ?? ''}'};
 
-  late UserModel currentUser = userPresets[0];
-  bool _isAuthenticated = false;
-  bool get isAuthenticated => _isAuthenticated;
-
-  String? login(String username, String password) {
-    final u = username.trim();
-    final p = password.trim();
-    if (u.isEmpty || p.isEmpty) {
-      return 'Nama pengguna dan kata sandi wajib diisi.';
+  Future<String?> login(String username, String password) async {
+    if (username.trim().isEmpty || password.isEmpty) return 'ID dan kata sandi wajib diisi.';
+    try {
+      final response = await http.post(gatewayUri('/api/auth/login', {}),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'username': username.trim(), 'password': password}),
+      ).timeout(const Duration(seconds: 10));
+      if (response.statusCode == 401) return 'ID atau kata sandi salah.';
+      if (response.statusCode != 200) return 'Login gagal. Periksa isian atau gateway.';
+      final data = jsonDecode(response.body);
+      final user = data['user'];
+      currentUser = UserModel(id: user['id'], name: user['name'], role: user['role'], agency: user['agency'], initials: user['initials']);
+      _token = data['token'] as String;
+    } catch (_) {
+      return 'Gateway tidak dapat dihubungi.';
     }
-
-    // Match preset or create user session
-    UserModel matched = userPresets[0];
-    bool found = false;
-    for (final preset in userPresets) {
-      if (preset.id.toLowerCase() == u.toLowerCase() ||
-          preset.name.toLowerCase().contains(u.toLowerCase())) {
-        matched = preset;
-        found = true;
-        break;
-      }
-    }
-
-    if (!found) {
-      matched = userPresets[0].copyWith(
-        name: u,
-        initials: u.length >= 2 ? u.substring(0, 2).toUpperCase() : u.toUpperCase(),
-      );
-    }
-
-    currentUser = matched;
-    _isAuthenticated = true;
+    refreshData();
     notifyListeners();
     return null;
   }
 
   void logout() {
-    _isAuthenticated = false;
+    final headers = authHeaders;
+    _token = null;
+    unawaited(_revoke(headers));
+    _rainTimer?.cancel();
+    for (var i = 0; i < _stations.length; i++) {
+      _stations[i] = _stations[i].copyWith(clearRain: true);
+    }
     notifyListeners();
   }
 
   // Base Stations (sama persis dengan EWS-WEB)
   final List<StationModel> _stations = [
     const StationModel(
-      id: 'ST-BKB',
-      name: 'Sungai Banjir Kanal Barat',
-      area: 'Jembatan Lemah Gempal',
+      id: 'ST-BUGANGAN',
+      name: 'Sungai Bugangan',
+      area: 'ST-BUGANGAN',
       height: 2.35,
-      rain: 12.0,
       limit: 4.5,
       online: true,
     ),
     const StationModel(
-      id: 'ST-BKT',
-      name: 'Sungai Banjir Kanal Timur',
-      area: 'Jembatan Citarum',
+      id: 'ST-TRIMULYO',
+      name: 'Sungai Trimulyo',
+      area: 'ST-TRIMULYO',
       height: 3.82,
-      rain: 28.0,
       limit: 4.5,
       online: true,
     ),
     const StationModel(
-      id: 'ST-GRG',
-      name: 'Sungai Garang',
-      area: 'Jembatan Tinjomoyo',
+      id: 'ST-AHMAD-DAHLAN',
+      name: 'Sungai Ahmad Dahlan',
+      area: 'ST-AHMAD-DAHLAN',
       height: 1.85,
-      rain: 8.0,
       limit: 4.0,
       online: true,
-    ),
-    const StationModel(
-      id: 'ST-KRE',
-      name: 'Sungai Kreo',
-      area: 'Jembatan Kalipancur',
-      height: 1.42,
-      rain: 5.0,
-      limit: 3.5,
-      online: true,
-    ),
-    const StationModel(
-      id: 'ST-TGG',
-      name: 'Sungai Tenggang',
-      area: 'Jembatan Kaligawe',
-      height: 2.68,
-      rain: 18.0,
-      limit: 3.5,
-      online: true,
-    ),
-    const StationModel(
-      id: 'ST-BBN',
-      name: 'Sungai Babon',
-      area: 'Jembatan Penggaron',
-      height: 1.76,
-      rain: 0.0,
-      limit: 4.0,
-      online: false,
     ),
   ];
 
@@ -146,8 +99,8 @@ class EwsDataService extends ChangeNotifier {
       id: 'LOG-8891',
       time: '05 Okt 2026, 10:00 WIB',
       stationIndex: 1,
-      stationName: 'Sungai Banjir Kanal Timur',
-      area: 'Jembatan Citarum',
+      stationName: 'Sungai Trimulyo',
+      area: 'ST-TRIMULYO',
       height: 3.82,
       delta: '+0,12 m',
       deltaType: 'up',
@@ -161,8 +114,8 @@ class EwsDataService extends ChangeNotifier {
       id: 'LOG-8890',
       time: '05 Okt 2026, 09:00 WIB',
       stationIndex: 1,
-      stationName: 'Sungai Banjir Kanal Timur',
-      area: 'Jembatan Citarum',
+      stationName: 'Sungai Trimulyo',
+      area: 'ST-TRIMULYO',
       height: 3.70,
       delta: '+0,15 m',
       deltaType: 'up',
@@ -176,8 +129,8 @@ class EwsDataService extends ChangeNotifier {
       id: 'LOG-8889',
       time: '05 Okt 2026, 08:30 WIB',
       stationIndex: 0,
-      stationName: 'Sungai Banjir Kanal Barat',
-      area: 'Jembatan Lemah Gempal',
+      stationName: 'Sungai Bugangan',
+      area: 'ST-BUGANGAN',
       height: 2.35,
       delta: '+0,05 m',
       deltaType: 'up',
@@ -188,26 +141,11 @@ class EwsDataService extends ChangeNotifier {
       action: 'Normal • Aliran Terkendali',
     ),
     LogModel(
-      id: 'LOG-8888',
-      time: '05 Okt 2026, 08:00 WIB',
-      stationIndex: 4,
-      stationName: 'Sungai Tenggang',
-      area: 'Jembatan Kaligawe',
-      height: 2.68,
-      delta: '+0,10 m',
-      deltaType: 'up',
-      rainHour: 8.5,
-      rainTotal: 18.0,
-      limit: 3.5,
-      status: 'Aman',
-      action: 'Pompa Drainase Rumah Pompa Standby',
-    ),
-    LogModel(
       id: 'LOG-8887',
       time: '05 Okt 2026, 07:00 WIB',
       stationIndex: 2,
-      stationName: 'Sungai Garang',
-      area: 'Jembatan Tinjomoyo',
+      stationName: 'Sungai Ahmad Dahlan',
+      area: 'ST-AHMAD-DAHLAN',
       height: 1.85,
       delta: '+0,02 m',
       deltaType: 'up',
@@ -218,41 +156,11 @@ class EwsDataService extends ChangeNotifier {
       action: 'Normal • Pengukuran Rutin',
     ),
     LogModel(
-      id: 'LOG-8886',
-      time: '05 Okt 2026, 06:00 WIB',
-      stationIndex: 3,
-      stationName: 'Sungai Kreo',
-      area: 'Jembatan Kalipancur',
-      height: 1.42,
-      delta: '-0,03 m',
-      deltaType: 'down',
-      rainHour: 2.0,
-      rainTotal: 5.0,
-      limit: 3.5,
-      status: 'Aman',
-      action: 'Normal • Muka Air Surut',
-    ),
-    LogModel(
-      id: 'LOG-8885',
-      time: '05 Okt 2026, 05:00 WIB',
-      stationIndex: 5,
-      stationName: 'Sungai Babon',
-      area: 'Jembatan Penggaron',
-      height: 1.76,
-      delta: '0,00 m',
-      deltaType: 'steady',
-      rainHour: 0.0,
-      rainTotal: 0.0,
-      limit: 4.0,
-      status: 'Data terputus',
-      action: 'Periksa Gateway Lapangan • Sinyal Hilang',
-    ),
-    LogModel(
       id: 'LOG-8884',
       time: '05 Okt 2026, 04:00 WIB',
       stationIndex: 1,
-      stationName: 'Sungai Banjir Kanal Timur',
-      area: 'Jembatan Citarum',
+      stationName: 'Sungai Trimulyo',
+      area: 'ST-TRIMULYO',
       height: 3.55,
       delta: '+0,20 m',
       deltaType: 'up',
@@ -282,13 +190,74 @@ class EwsDataService extends ChangeNotifier {
     }
   }
 
-  void switchUser(UserModel user) {
-    currentUser = user;
-    notifyListeners();
+  Future<void> _revoke(Map<String, String> headers) async {
+    try {
+      await http.post(gatewayUri('/api/auth/logout', {}), headers: headers).timeout(const Duration(seconds: 5));
+    } catch (_) {}
   }
 
-  void refreshData() {
-    // In actual deployment, this fetches from HTTP/REST or MQTT broker
+  Timer? _rainTimer;
+  bool _loadingRain = false;
+
+  Future<void> refreshData() async {
+    if (!isAuthenticated || _loadingRain) return;
+    _loadingRain = true;
+    _rainTimer?.cancel();
+    final session = _token;
+    Map<String, dynamic> totals = {};
+    final Map<String, double> latestHeights = {};
+    try {
+      final rainFuture = http
+          .get(gatewayUri('/api/rainfall/today', {'mode': gatewayMode}), headers: authHeaders)
+          .timeout(const Duration(seconds: 5))
+          .then((response) {
+            if (response.statusCode == 401 && session == _token) logout();
+            if (response.statusCode == 200) {
+              final decoded = jsonDecode(response.body);
+              if (decoded is Map<String, dynamic> && decoded['totals'] is Map) {
+                totals = Map<String, dynamic>.from(decoded['totals'] as Map);
+              }
+            }
+          })
+          .catchError((_) {});
+
+      final latestFutures = _stations.map((station) async {
+        try {
+          final uri = gatewayUri('/api/latest', {
+            'mode': gatewayMode,
+            'node_id': station.id,
+          });
+          final response = await http.get(uri, headers: authHeaders).timeout(const Duration(seconds: 5));
+          if (response.statusCode == 200) {
+            final decoded = jsonDecode(response.body);
+            if (decoded is Map<String, dynamic>) {
+              final level = decoded['water_level'];
+              if (level is num) {
+                latestHeights[station.id] = level.toDouble();
+              }
+            }
+          }
+        } catch (_) {
+          // Keep existing water level when latest reading is unavailable.
+        }
+      });
+
+      await Future.wait([rainFuture, ...latestFutures]);
+    } finally {
+      _loadingRain = false;
+    }
+    if (!isAuthenticated) return;
+    for (var i = 0; i < _stations.length; i++) {
+      final id = _stations[i].id;
+      final rawRain = totals[id];
+      final rain = rawRain is num ? rawRain.toDouble() : null;
+      _stations[i] = _stations[i].copyWith(
+        height: latestHeights[id],
+        rain: rain,
+        clearRain: rain == null,
+      );
+    }
+    _rainTimer = Timer(const Duration(seconds: 5), refreshData);
     notifyListeners();
   }
 

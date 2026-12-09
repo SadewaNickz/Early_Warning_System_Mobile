@@ -96,7 +96,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     final List<Widget> screens = [
       HomeScreen(onNavigateTab: _navigateToTab),
       const StationsScreen(),
-      const CctvScreen(),
+      _currentIndex == 2 ? const CctvScreen() : const SizedBox.shrink(),
       const HistoryScreen(),
       const ProfileScreen(),
     ];

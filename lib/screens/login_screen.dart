@@ -69,17 +69,19 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
     super.dispose();
   }
 
-  void _handleLogin() {
+  Future<void> _handleLogin() async {
+    if (_isLoading) return;
     setState(() {
       _errorMessage = null;
       _isLoading = true;
     });
 
-    final error = _dataService.login(
+    final error = await _dataService.login(
       _usernameController.text,
       _passwordController.text,
     );
 
+    if (!mounted) return;
     setState(() {
       _isLoading = false;
       _errorMessage = error;
@@ -107,14 +109,6 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
         ),
       );
     }
-  }
-
-  void _selectPreset(String username) {
-    _usernameController.text = username;
-    _passwordController.text = '123456';
-    setState(() {
-      _errorMessage = null;
-    });
   }
 
   @override
@@ -485,66 +479,8 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
               ),
 
               const SizedBox(height: 20),
-              const Divider(color: Color(0xFFE8EFEA), height: 1),
-              const SizedBox(height: 14),
-
-              // Quick Presets
-              Row(
-                children: [
-                  const Icon(Icons.flash_on_rounded, size: 14, color: AppTheme.brandGreen),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Pilihan Akun Demo (Cepat):',
-                    style: GoogleFonts.dmSans(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 9),
-              Wrap(
-                spacing: 7,
-                runSpacing: 7,
-                children: [
-                  _buildPresetChip('Alvin / Operator DPU', 'DPU-OP-01', Icons.computer_rounded),
-                  _buildPresetChip('Pak Tedi / Petugas Pompa', 'UPTD-RP-04', Icons.water_drop_outlined),
-                  _buildPresetChip('Pak Taufiq / Pejabat', 'DPU-STR-02', Icons.verified_user_outlined),
-                ],
-              ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPresetChip(String label, String id, IconData icon) {
-    return BouncingButton(
-      scaleFactor: 0.92,
-      onTap: () => _selectPreset(id),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF0F6F2),
-          borderRadius: BorderRadius.circular(7),
-          border: Border.all(color: const Color(0xFFD8E4DC)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 13, color: AppTheme.brandGreen),
-            const SizedBox(width: 5),
-            Text(
-              label.split('/')[0].trim(),
-              style: GoogleFonts.dmSans(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFF1E5B48),
-              ),
-            ),
-          ],
         ),
       ),
     );

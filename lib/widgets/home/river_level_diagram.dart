@@ -5,7 +5,7 @@ import '../../theme/app_theme.dart';
 
 /// Diagram visual penampang talut sungai berbentuk U (U-shaped cross-section)
 /// yang menampilkan perbandingan tinggi muka air terhadap batas ambang talut,
-/// persentase kapasitas, intensitas curah hujan, serta status IoT Gateway.
+/// persentase kapasitas, akumulasi hujan hari ini, serta status IoT Gateway.
 class RiverLevelDiagram extends StatelessWidget {
   final StationModel station;
 
@@ -147,11 +147,11 @@ class RiverLevelDiagram extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Curah Hujan',
+                          'Hujan hari ini',
                           style: TextStyle(fontSize: 9.5, color: AppTheme.textMuted),
                         ),
                         Text(
-                          '${station.rain.toInt()} mm',
+                          station.dailyRainLabel,
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,

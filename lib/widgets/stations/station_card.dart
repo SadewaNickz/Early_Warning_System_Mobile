@@ -173,9 +173,9 @@ class StationCard extends StatelessWidget {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('Curah Hujan', style: TextStyle(fontSize: 9, color: AppTheme.textMuted)),
+                            const Text('Hujan hari ini', style: TextStyle(fontSize: 9, color: AppTheme.textMuted)),
                             Text(
-                              '${station.rain.toInt()} mm',
+                              station.dailyRainLabel,
                               style: const TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.bold,

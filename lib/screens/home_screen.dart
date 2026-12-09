@@ -8,6 +8,7 @@ import '../widgets/home/alerts_dialog.dart';
 import '../widgets/home/home_alert_banner.dart';
 import '../widgets/home/home_app_bar.dart';
 import '../widgets/home/home_page_header.dart';
+import '../widgets/home/gateway_panel.dart';
 import '../widgets/home/kpi_stats_grid.dart';
 import '../widgets/home/river_level_diagram.dart';
 import '../widgets/home/station_preview_card.dart';
@@ -54,7 +55,7 @@ class _HomeScreenState extends State<HomeScreen> {
             color: AppTheme.brandGreen,
             backgroundColor: Colors.white,
             onRefresh: () async {
-              _dataService.refreshData();
+              await _dataService.refreshData();
             },
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -64,6 +65,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   // Judul dan deskripsi halaman
                   const HomePageHeader(),
+                  const SizedBox(height: 16),
+                  if (selectedStation != null)
+                    GatewayPanel(key: ValueKey(selectedStation.id), stationId: selectedStation.id, stationName: selectedStation.name),
+                  const SizedBox(height: 16),
+                  const Text('Contoh pemantauan sungai'),
 
                   const SizedBox(height: 16),
 

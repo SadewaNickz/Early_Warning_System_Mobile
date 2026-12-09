@@ -1,7 +1,9 @@
+import '../../screens/cctv_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../models/station_model.dart';
 import '../../theme/app_theme.dart';
+import '../../services/ews_data_service.dart';
 import '../bouncing_button.dart';
 
 /// Bottom sheet modal untuk menampilkan pratinjau detail stasiun,
@@ -9,7 +11,7 @@ import '../bouncing_button.dart';
 class StationDetailSheet {
   const StationDetailSheet._();
 
-  static void show(BuildContext context, StationModel station) {
+  static void show(BuildContext context, StationModel selected) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -17,7 +19,10 @@ class StationDetailSheet {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) {
+      builder: (context) => ListenableBuilder(
+        listenable: EwsDataService(),
+        builder: (ctx, _) {
+          final station = EwsDataService().stations.firstWhere((s) => s.id == selected.id);
         return Padding(
           padding: EdgeInsets.fromLTRB(
             20,
@@ -101,40 +106,16 @@ class StationDetailSheet {
               ),
               const SizedBox(height: 16),
 
-              // CCTV Camera Preview Placeholder
-              Container(
-                height: 150,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF7FAF8),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppTheme.border),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(
-                      Icons.videocam_outlined,
-                      size: 36,
-                      color: Color(0xFF6B8074),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Pratinjau CCTV Sungai',
-                      style: GoogleFonts.manrope(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
-                        color: AppTheme.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    const Text(
-                      'Stream video dari jembatan terhubung ke Command Room DPU',
-                      style: TextStyle(fontSize: 10.5, color: AppTheme.textMuted),
-                    ),
-                  ],
-                ),
-              ),
+              if (station.id == 'ST-BUGANGAN')
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const CctvScreen()),
+                  ),
+                  icon: const Icon(Icons.videocam_outlined),
+                  label: const Text('Buka CCTV Sungai Bugangan'),
+                )
+              else
+                const Text('CCTV belum dikonfigurasi untuk lokasi ini.'),
 
               const SizedBox(height: 14),
 
@@ -188,12 +169,12 @@ class StationDetailSheet {
                     Column(
                       children: [
                         const Text(
-                          'Curah Hujan',
+                          'Hujan hari ini',
                           style: TextStyle(fontSize: 10, color: AppTheme.textMuted),
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${station.rain.toInt()} mm',
+                          station.dailyRainLabel,
                           style: GoogleFonts.manrope(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
@@ -241,7 +222,8 @@ class StationDetailSheet {
             ],
           ),
         );
-      },
+        },
+      ),
     );
   }
 }

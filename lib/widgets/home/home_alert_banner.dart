@@ -61,7 +61,7 @@ class HomeAlertBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  'Tinggi air ${station.height} m mendekati batas talut ${station.limit} m. Pantau intensitas curah hujan (${station.rain.toInt()} mm).',
+                  'Tinggi air ${station.height} m mendekati batas talut ${station.limit} m. Pantau akumulasi hujan hari ini (${station.dailyRainLabel}).',
                   style: TextStyle(color: subColor, fontSize: 11),
                 ),
               ],

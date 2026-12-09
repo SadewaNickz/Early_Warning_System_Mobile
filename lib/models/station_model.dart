@@ -17,8 +17,9 @@ class StationModel {
   /// Ketinggian Tinggi Muka Air (TMA) saat ini dalam meter
   final double height;
 
-  /// Intensitas curah hujan per jam dalam milimeter (mm)
-  final double rain;
+  /// Akumulasi curah hujan hari ini (WIB) dalam milimeter (mm)
+  final double? rain;
+  String get dailyRainLabel => rain == null ? 'Belum tersedia' : '${rain!.toStringAsFixed(1)} mm';
 
   /// Batas ambang talut sungai dalam meter
   final double limit;
@@ -31,7 +32,7 @@ class StationModel {
     required this.name,
     required this.area,
     required this.height,
-    required this.rain,
+    this.rain,
     required this.limit,
     required this.online,
   });
@@ -98,6 +99,7 @@ class StationModel {
     String? area,
     double? height,
     double? rain,
+    bool clearRain = false,
     double? limit,
     bool? online,
   }) {
@@ -106,7 +108,7 @@ class StationModel {
       name: name ?? this.name,
       area: area ?? this.area,
       height: height ?? this.height,
-      rain: rain ?? this.rain,
+      rain: clearRain ? null : rain ?? this.rain,
       limit: limit ?? this.limit,
       online: online ?? this.online,
     );
