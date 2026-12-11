@@ -257,7 +257,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
         ),
         const SizedBox(height: 12),
         Text(
-          'EWS',
+          'GITA CANTIK',
           style: GoogleFonts.manrope(
             fontSize: 28,
             fontWeight: FontWeight.w800,
@@ -267,7 +267,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
         ),
         const SizedBox(height: 4),
         Text(
-          'Masuk ke Sistem Pemantauan Dini Sungai',
+          'Digitalisasi Peringatan Dini dan Permukaan Air',
           textAlign: TextAlign.center,
           style: GoogleFonts.dmSans(
             fontSize: 13.5,
@@ -478,10 +478,66 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                 ),
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
+
+              // Gateway Address Bar (allows physical Android devices to point to laptop IP)
+              ListenableBuilder(
+                listenable: _dataService,
+                builder: (context, _) {
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: _showGatewayDialog,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF6FAF8),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: const Color(0xFFDCE7E1)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.dns_outlined, size: 15, color: AppTheme.brandGreen),
+                          const SizedBox(width: 7),
+                          Expanded(
+                            child: Text(
+                              'Gateway: ${_dataService.gatewayBaseUrl}',
+                              style: GoogleFonts.dmSans(
+                                fontSize: 11.5,
+                                color: AppTheme.textMuted,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          Text(
+                            'Ubah',
+                            style: GoogleFonts.dmSans(
+                              fontSize: 11.5,
+                              color: AppTheme.brandGreen,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Future<void> _showGatewayDialog() async {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => _GatewaySettingsDialog(
+        dataService: _dataService,
+        onSaved: () {
+          if (mounted) setState(() => _errorMessage = null);
+        },
       ),
     );
   }
@@ -576,5 +632,165 @@ class _SubtleBackgroundWavePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _SubtleBackgroundWavePainter oldDelegate) {
     return oldDelegate.animationValue != animationValue;
+  }
+}
+
+class _GatewaySettingsDialog extends StatefulWidget {
+  final EwsDataService dataService;
+  final VoidCallback onSaved;
+
+  const _GatewaySettingsDialog({
+    required this.dataService,
+    required this.onSaved,
+  });
+
+  @override
+  State<_GatewaySettingsDialog> createState() => _GatewaySettingsDialogState();
+}
+
+class _GatewaySettingsDialogState extends State<_GatewaySettingsDialog> {
+  late final TextEditingController _controller;
+  String? _testStatus;
+  bool _testOk = false;
+  bool _testing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.dataService.gatewayBaseUrl);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      title: Text(
+        'Alamat Server Gateway',
+        style: GoogleFonts.manrope(fontSize: 16, fontWeight: FontWeight.w700),
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Untuk HP fisik, gunakan IP laptop dalam Wi-Fi yang sama (bukan 10.0.2.2).',
+              style: GoogleFonts.dmSans(fontSize: 12, color: AppTheme.textMuted),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _controller,
+              style: GoogleFonts.dmSans(fontSize: 13.5, color: AppTheme.textPrimary),
+              decoration: InputDecoration(
+                labelText: 'URL Gateway',
+                hintText: 'http://192.168.x.x:8000',
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                _presetChip('Wi-Fi Laptop', 'http://192.168.8.139:8000'),
+                _presetChip('USB (adb reverse)', 'http://127.0.0.1:8000'),
+                _presetChip('Emulator', 'http://10.0.2.2:8000'),
+              ],
+            ),
+            if (_testStatus != null) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                  color: _testOk ? AppTheme.safeBg : AppTheme.dangerBg,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: _testOk ? AppTheme.safeBorder : AppTheme.dangerBorder,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      _testOk ? Icons.check_circle_outline : Icons.error_outline,
+                      size: 16,
+                      color: _testOk ? AppTheme.safe : AppTheme.danger,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        _testStatus!,
+                        style: GoogleFonts.dmSans(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: _testOk ? AppTheme.safe : AppTheme.danger,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _testing
+              ? null
+              : () async {
+                  widget.dataService.setGatewayUrl(_controller.text);
+                  setState(() {
+                    _testing = true;
+                    _testStatus = null;
+                  });
+                  final res = await widget.dataService.testGatewayConnection();
+                  if (!mounted) return;
+                  setState(() {
+                    _testing = false;
+                    _testOk = res.ok;
+                    _testStatus = res.message;
+                  });
+                },
+          child: Text(
+            _testing ? 'Menguji...' : 'Tes Koneksi',
+            style: GoogleFonts.dmSans(
+              color: AppTheme.brandGreen,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppTheme.brandGreen,
+            foregroundColor: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          ),
+          onPressed: () {
+            widget.dataService.setGatewayUrl(_controller.text);
+            widget.onSaved();
+            Navigator.pop(context);
+          },
+          child: const Text('Simpan'),
+        ),
+      ],
+    );
+  }
+
+  Widget _presetChip(String label, String url) {
+    return ActionChip(
+      label: Text(label, style: const TextStyle(fontSize: 11)),
+      backgroundColor: const Color(0xFFF3F7F5),
+      side: const BorderSide(color: AppTheme.border),
+      onPressed: () => _controller.text = url,
+    );
   }
 }

@@ -18,7 +18,7 @@ class AlertsDialog {
             const Icon(Icons.warning_amber_rounded, color: AppTheme.warning),
             const SizedBox(width: 8),
             Text(
-              'Peringatan Dini EWS',
+              'Peringatan GITA CANTIK',
               style: GoogleFonts.manrope(fontSize: 15, fontWeight: FontWeight.bold),
             ),
           ],

@@ -4,15 +4,14 @@ import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
 import '../models/station_model.dart';
 import '../models/log_model.dart';
+import '../models/report_model.dart';
 import '../models/user_model.dart';
 
 const gatewayMode = String.fromEnvironment('EWS_MODE', defaultValue: 'SIMULATION');
+const _envApiUrl = String.fromEnvironment('EWS_API_URL');
 
 Uri gatewayUri(String path, Map<String, String> query) {
-  const configured = String.fromEnvironment('EWS_API_URL');
-  final android = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
-  final base = configured.isNotEmpty ? configured : 'http://${android ? '10.0.2.2' : 'localhost'}:8000';
-  return Uri.parse(base).resolve(path).replace(queryParameters: query);
+  return EwsDataService().buildUri(path, query);
 }
 
 class EwsDataService extends ChangeNotifier {
@@ -23,8 +22,58 @@ class EwsDataService extends ChangeNotifier {
 
   late UserModel currentUser;
   String? _token;
+  String? _customGatewayUrl;
+
   bool get isAuthenticated => _token != null;
   Map<String, String> get authHeaders => {'Authorization': 'Bearer ${_token ?? ''}'};
+
+  String get defaultGatewayBaseUrl {
+    if (_envApiUrl.isNotEmpty) return _envApiUrl.replaceAll(RegExp(r'/+$'), '');
+    final android = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    return 'http://${android ? '10.0.2.2' : 'localhost'}:8000';
+  }
+
+  String get gatewayBaseUrl => _customGatewayUrl ?? defaultGatewayBaseUrl;
+
+  void setGatewayUrl(String? rawUrl) {
+    final trimmed = rawUrl?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      _customGatewayUrl = null;
+    } else {
+      final withScheme = trimmed.startsWith('http://') || trimmed.startsWith('https://')
+          ? trimmed
+          : 'http://$trimmed';
+      _customGatewayUrl = withScheme.replaceAll(RegExp(r'/+$'), '');
+    }
+    notifyListeners();
+  }
+
+  Uri buildUri(String path, [Map<String, String> query = const {}]) {
+    final baseUri = Uri.parse('$gatewayBaseUrl/');
+    final resolved = baseUri.resolve(path.startsWith('/') ? path.substring(1) : path);
+    if (query.isEmpty) return resolved;
+    return resolved.replace(queryParameters: query);
+  }
+
+  Future<({bool ok, String message})> testGatewayConnection() async {
+    try {
+      final response = await http
+          .get(buildUri('/api/health'))
+          .timeout(const Duration(seconds: 4));
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        final apiState = data['api'] ?? 'ONLINE';
+        final dataState = data['data_status'] ?? '-';
+        return (ok: true, message: 'Terhubung ($apiState • Data $dataState)');
+      }
+      return (ok: false, message: 'Server merespons HTTP ${response.statusCode}.');
+    } catch (_) {
+      return (
+        ok: false,
+        message: 'Tidak dapat terhubung ke $gatewayBaseUrl',
+      );
+    }
+  }
 
   Future<String?> login(String username, String password) async {
     if (username.trim().isEmpty || password.isEmpty) return 'ID dan kata sandi wajib diisi.';
@@ -34,13 +83,13 @@ class EwsDataService extends ChangeNotifier {
         body: jsonEncode({'username': username.trim(), 'password': password}),
       ).timeout(const Duration(seconds: 10));
       if (response.statusCode == 401) return 'ID atau kata sandi salah.';
-      if (response.statusCode != 200) return 'Login gagal. Periksa isian atau gateway.';
+      if (response.statusCode != 200) return 'Login gagal (HTTP ${response.statusCode}). Periksa gateway.';
       final data = jsonDecode(response.body);
       final user = data['user'];
       currentUser = UserModel(id: user['id'], name: user['name'], role: user['role'], agency: user['agency'], initials: user['initials']);
       _token = data['token'] as String;
     } catch (_) {
-      return 'Gateway tidak dapat dihubungi.';
+      return 'Gateway tidak dapat dihubungi ($gatewayBaseUrl). Jika pakai HP fisik, atur ke IP laptop (contoh http://192.168.8.139:8000).';
     }
     refreshData();
     notifyListeners();
@@ -88,89 +137,15 @@ class EwsDataService extends ChangeNotifier {
 
   List<StationModel> get stations => _stations;
 
-  // Hourly base series for trend chart
+  // Hourly base fallback series for trend chart before DB history loads
   final List<double> baseSeries = const [
     1.65, 1.72, 1.68, 1.78, 1.82, 1.76, 1.93, 2.08, 2.03, 2.17, 2.12, 2.23, 2.29, 2.22, 2.35,
   ];
 
-  // Historical Logs (sama persis dengan EWS-WEB)
-  final List<LogModel> historicalLogs = const [
-    LogModel(
-      id: 'LOG-8891',
-      time: '05 Okt 2026, 10:00 WIB',
-      stationIndex: 1,
-      stationName: 'Sungai Trimulyo',
-      area: 'ST-TRIMULYO',
-      height: 3.82,
-      delta: '+0,12 m',
-      deltaType: 'up',
-      rainHour: 14.2,
-      rainTotal: 28.0,
-      limit: 4.5,
-      status: 'Mendekati batas',
-      action: 'Notifikasi Alarm Siaga Dikirim • Pemantauan Diintensifkan',
-    ),
-    LogModel(
-      id: 'LOG-8890',
-      time: '05 Okt 2026, 09:00 WIB',
-      stationIndex: 1,
-      stationName: 'Sungai Trimulyo',
-      area: 'ST-TRIMULYO',
-      height: 3.70,
-      delta: '+0,15 m',
-      deltaType: 'up',
-      rainHour: 18.0,
-      rainTotal: 25.0,
-      limit: 4.5,
-      status: 'Mendekati batas',
-      action: 'Pintu Air DPU Siaga • Petugas Standby',
-    ),
-    LogModel(
-      id: 'LOG-8889',
-      time: '05 Okt 2026, 08:30 WIB',
-      stationIndex: 0,
-      stationName: 'Sungai Bugangan',
-      area: 'ST-BUGANGAN',
-      height: 2.35,
-      delta: '+0,05 m',
-      deltaType: 'up',
-      rainHour: 6.0,
-      rainTotal: 12.0,
-      limit: 4.5,
-      status: 'Aman',
-      action: 'Normal • Aliran Terkendali',
-    ),
-    LogModel(
-      id: 'LOG-8887',
-      time: '05 Okt 2026, 07:00 WIB',
-      stationIndex: 2,
-      stationName: 'Sungai Ahmad Dahlan',
-      area: 'ST-AHMAD-DAHLAN',
-      height: 1.85,
-      delta: '+0,02 m',
-      deltaType: 'up',
-      rainHour: 4.0,
-      rainTotal: 8.0,
-      limit: 4.0,
-      status: 'Aman',
-      action: 'Normal • Pengukuran Rutin',
-    ),
-    LogModel(
-      id: 'LOG-8884',
-      time: '05 Okt 2026, 04:00 WIB',
-      stationIndex: 1,
-      stationName: 'Sungai Trimulyo',
-      area: 'ST-TRIMULYO',
-      height: 3.55,
-      delta: '+0,20 m',
-      deltaType: 'up',
-      rainHour: 22.5,
-      rainTotal: 20.0,
-      limit: 4.5,
-      status: 'Aman',
-      action: 'Hujan Intensitas Lebat Terdeteksi',
-    ),
-  ];
+  // Historical Logs & chart cache populated from database API
+  List<LogModel> _historicalLogs = const [];
+  List<LogModel> get historicalLogs => _historicalLogs;
+  final Map<String, List<Map<String, dynamic>>> _stationChartCache = {};
 
   // Helper getters
   int get dangerCount => _stations.where((s) => s.computedStatus == 'Bahaya').length;
@@ -242,7 +217,36 @@ class EwsDataService extends ChangeNotifier {
         }
       });
 
-      await Future.wait([rainFuture, ...latestFutures]);
+      final historyFutures = _stations.map((station) async {
+        try {
+          final uri = gatewayUri('/api/history', {
+            'mode': gatewayMode,
+            'node_id': station.id,
+            'limit': '24',
+          });
+          final response = await http.get(uri, headers: authHeaders).timeout(const Duration(seconds: 5));
+          if (response.statusCode == 200) {
+            final decoded = jsonDecode(response.body);
+            final rows = (decoded is Map<String, dynamic> ? decoded['data'] : null) as List?;
+            if (rows != null && rows.isNotEmpty) {
+              final ordered = rows.whereType<Map<String, dynamic>>().toList().reversed.toList();
+              _stationChartCache[station.id] = ordered.map((r) {
+                final ts = (r['timestamp'] ?? '').toString();
+                final dt = DateTime.tryParse(ts)?.toLocal();
+                final timeLabel = dt != null
+                    ? '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}'
+                    : '--:--';
+                return {
+                  'time': timeLabel,
+                  'water': ((r['water_level'] as num?)?.toDouble() ?? station.height),
+                };
+              }).toList();
+            }
+          }
+        } catch (_) {}
+      });
+
+      await Future.wait([rainFuture, ...latestFutures, ...historyFutures]);
     } finally {
       _loadingRain = false;
     }
@@ -261,8 +265,15 @@ class EwsDataService extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Generate chart data series based on station
+  // Generate chart data series based on station (from DB history when available)
   List<Map<String, dynamic>> getChartDataForStation(StationModel station, String range) {
+    final cached = _stationChartCache[station.id];
+    if (cached != null && cached.length >= 2) {
+      if (range == '6 jam' && cached.length > 12) {
+        return cached.sublist(cached.length - 12);
+      }
+      return cached;
+    }
     return List.generate(baseSeries.length, (index) {
       final hour = range == '6 jam' ? (4 + index / 3).floor() : (index * 1.6).floor();
       final timeStr = '${hour.toString().padLeft(2, '0')}:00';
@@ -272,5 +283,101 @@ class EwsDataService extends ChangeNotifier {
         'water': val < 0.2 ? 0.2 : val,
       };
     });
+  }
+
+  /// Mengambil ringkasan laporan & log langsung dari database SQLite gateway.
+  Future<ReportDataModel> fetchReportSummary({
+    String? nodeId,
+    int hours = 24,
+    String? status,
+    String? search,
+    int limit = 150,
+  }) async {
+    if (!isAuthenticated) {
+      throw Exception('Sesi belum aktif. Silakan masuk kembali.');
+    }
+    final query = <String, String>{
+      'mode': gatewayMode,
+      'hours': hours.toString(),
+      'limit': limit.toString(),
+    };
+    if (nodeId != null && nodeId.isNotEmpty) query['node_id'] = nodeId;
+    if (status != null && status.isNotEmpty && status != 'Semua status') {
+      query['status'] = status;
+    }
+    if (search != null && search.trim().isNotEmpty) {
+      query['search'] = search.trim();
+    }
+
+    final response = await http
+        .get(gatewayUri('/api/reports/summary', query), headers: authHeaders)
+        .timeout(const Duration(seconds: 12));
+
+    if (response.statusCode == 401) {
+      logout();
+      throw Exception('Sesi berakhir. Silakan masuk kembali.');
+    }
+    if (response.statusCode != 200) {
+      throw Exception('Gagal memuat laporan dari server (${response.statusCode}).');
+    }
+
+    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    final report = ReportDataModel.fromJson(decoded);
+    _historicalLogs = report.logs;
+    notifyListeners();
+    return report;
+  }
+
+  /// Mengunduh file laporan (PDF atau CSV) langsung dari endpoint `/api/reports/export`.
+  Future<({Uint8List bytes, String filename, String mimeType})> downloadReportFile({
+    required String format,
+    String? nodeId,
+    int hours = 24,
+    String? status,
+    String? search,
+    int limit = 1000,
+  }) async {
+    if (!isAuthenticated) {
+      throw Exception('Sesi belum aktif. Silakan masuk kembali.');
+    }
+    final query = <String, String>{
+      'format': format,
+      'mode': gatewayMode,
+      'hours': hours.toString(),
+      'limit': limit.toString(),
+    };
+    if (nodeId != null && nodeId.isNotEmpty) query['node_id'] = nodeId;
+    if (status != null && status.isNotEmpty && status != 'Semua status') {
+      query['status'] = status;
+    }
+    if (search != null && search.trim().isNotEmpty) {
+      query['search'] = search.trim();
+    }
+
+    final response = await http
+        .get(gatewayUri('/api/reports/export', query), headers: authHeaders)
+        .timeout(const Duration(seconds: 25));
+
+    if (response.statusCode == 401) {
+      logout();
+      throw Exception('Sesi berakhir. Silakan masuk kembali.');
+    }
+    if (response.statusCode != 200) {
+      throw Exception('Gagal mengunduh laporan (${response.statusCode}).');
+    }
+
+    final disposition = response.headers['content-disposition'] ?? '';
+    final match = RegExp(r'filename="?([^";]+)"?').firstMatch(disposition);
+    final ext = format == 'csv' ? 'csv' : 'pdf';
+    final fallbackName =
+        'Laporan-GITA-CANTIK-${(nodeId ?? 'semua-pos').toLowerCase()}-${DateTime.now().millisecondsSinceEpoch}.$ext';
+    final filename = match?.group(1) ?? fallbackName;
+    final mimeType = format == 'csv' ? 'text/csv' : 'application/pdf';
+
+    return (
+      bytes: response.bodyBytes,
+      filename: filename,
+      mimeType: mimeType,
+    );
   }
 }

@@ -12,7 +12,7 @@ class HomePageHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'EARLY WARNING SYSTEM',
+          'Digitalisasi Peringatan Dini dan Permukaan Air',
           style: TextStyle(
             fontSize: 9.5,
             fontWeight: FontWeight.w700,

@@ -2,106 +2,126 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
 /// Model representasi data riwayat log telemetri pemantauan sungai.
-/// Digunakan pada halaman HistoryScreen untuk mencatat perubahan tinggi air dan aksi mitigasi.
+/// Diisi langsung dari database SQLite melalui endpoint `/api/reports/summary`.
 class LogModel {
-  /// Identifier unik entri log
   final String id;
-
-  /// Waktu pencatatan log (misal: '14:20 WIB')
+  final String nodeId;
   final String time;
-
-  /// Indeks stasiun terkait dalam daftar stasiun
   final int stationIndex;
-
-  /// Nama stasiun pantau
   final String stationName;
-
-  /// Wilayah sungai
   final String area;
-
-  /// Ketinggian Muka Air (TMA) pada saat log dicatat
   final double height;
-
-  /// Perubahan tinggi air dibanding pembacaan sebelumnya (misal: '+0,10 m')
+  final double deltaValue;
   final String delta;
-
-  /// Tipe fluktuasi air: 'up', 'down', atau 'steady'
   final String deltaType;
-
-  /// Curah hujan 1 jam terakhir dalam mm
   final double rainHour;
-
-  /// Total akumulasi curah hujan harian dalam mm
   final double rainTotal;
-
-  /// Ambang batas talut sungai dalam meter
   final double limit;
-
-  /// Status pada saat log dicatat ('Aman', 'Mendekati batas', 'Bahaya')
+  final String gatewayStatus;
   final String status;
-
-  /// Tindakan mitigasi yang diambil / direkomendasikan
+  final String mode;
   final String action;
 
   const LogModel({
     required this.id,
+    this.nodeId = '',
     required this.time,
     required this.stationIndex,
     required this.stationName,
     required this.area,
     required this.height,
+    this.deltaValue = 0.0,
     required this.delta,
     required this.deltaType,
     required this.rainHour,
     required this.rainTotal,
     required this.limit,
+    this.gatewayStatus = 'NORMAL',
     required this.status,
+    this.mode = 'SIMULATION',
     required this.action,
   });
 
-  /// Warna teks dan ikon status
+  factory LogModel.fromJson(Map<String, dynamic> json) {
+    final nodeId = (json['node_id'] ?? '').toString();
+    final stationIndex = switch (nodeId) {
+      'ST-BUGANGAN' => 0,
+      'ST-TRIMULYO' => 1,
+      'ST-AHMAD-DAHLAN' => 2,
+      _ => 0,
+    };
+    return LogModel(
+      id: (json['id'] ?? '').toString(),
+      nodeId: nodeId,
+      time: (json['formatted_time'] ?? json['timestamp'] ?? '-').toString(),
+      stationIndex: stationIndex,
+      stationName: (json['station_name'] ?? nodeId).toString(),
+      area: nodeId,
+      height: (json['water_level'] as num?)?.toDouble() ?? 0.0,
+      deltaValue: (json['delta_value'] as num?)?.toDouble() ?? 0.0,
+      delta: (json['delta'] ?? '0,00 m').toString(),
+      deltaType: (json['delta_type'] ?? 'steady').toString(),
+      rainHour: (json['rainfall'] as num?)?.toDouble() ?? 0.0,
+      rainTotal: (json['rain_total'] as num?)?.toDouble() ?? 0.0,
+      limit: (json['limit'] as num?)?.toDouble() ?? 4.5,
+      gatewayStatus: (json['gateway_status'] ?? 'NORMAL').toString(),
+      status: (json['status'] ?? 'Aman').toString(),
+      mode: (json['mode'] ?? 'SIMULATION').toString(),
+      action: (json['action'] ?? '-').toString(),
+    );
+  }
+
   Color get statusColor {
     switch (status) {
       case 'Bahaya':
+      case 'AWAS':
         return AppTheme.danger;
       case 'Mendekati batas':
+      case 'SIAGA':
+      case 'WASPADA':
         return AppTheme.warning;
       case 'Aman':
+      case 'NORMAL':
         return AppTheme.safe;
       default:
         return AppTheme.offline;
     }
   }
 
-  /// Warna latar belakang badge status
   Color get statusBackgroundColor {
     switch (status) {
       case 'Bahaya':
+      case 'AWAS':
         return AppTheme.dangerBg;
       case 'Mendekati batas':
+      case 'SIAGA':
+      case 'WASPADA':
         return AppTheme.warningBg;
       case 'Aman':
+      case 'NORMAL':
         return AppTheme.safeBg;
       default:
         return AppTheme.offlineBg;
     }
   }
 
-  /// Warna border badge status
   Color get statusBorderColor {
     switch (status) {
       case 'Bahaya':
+      case 'AWAS':
         return AppTheme.dangerBorder;
       case 'Mendekati batas':
+      case 'SIAGA':
+      case 'WASPADA':
         return AppTheme.warningBorder;
       case 'Aman':
+      case 'NORMAL':
         return AppTheme.safeBorder;
       default:
         return AppTheme.offlineBorder;
     }
   }
 
-  /// Ikon representasi arah fluktuasi air (naik, turun, stabil)
   IconData get deltaIcon {
     switch (deltaType) {
       case 'up':
@@ -113,7 +133,6 @@ class LogModel {
     }
   }
 
-  /// Warna representasi arah fluktuasi air
   Color get deltaColor {
     switch (deltaType) {
       case 'up':

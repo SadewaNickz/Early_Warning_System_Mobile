@@ -31,7 +31,7 @@ class EwsApp extends StatelessWidget {
     final dataService = EwsDataService();
 
     return MaterialApp(
-      title: 'EWS Kota Semarang',
+      title: 'GITA CANTIK',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       home: ListenableBuilder(

@@ -18,7 +18,8 @@ class CctvScreen extends StatelessWidget {
     (
       'Sungai Ahmad Dahlan',
       'ST-AHMAD-DAHLAN',
-      String.fromEnvironment('CCTV_AHMAD_DAHLAN_URL')
+      String.fromEnvironment('CCTV_AHMAD_DAHLAN_URL',
+          defaultValue: 'http://192.168.1.251:8888/ahmaddahlan/index.m3u8')
     ),
   ];
 

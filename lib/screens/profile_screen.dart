@@ -25,7 +25,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           style: GoogleFonts.manrope(fontSize: 16, fontWeight: FontWeight.bold),
         ),
         content: Text(
-          'Apakah Anda yakin ingin keluar dari sesi sistem EWS?',
+          'Apakah Anda yakin ingin keluar dari sesi GITA CANTIK?',
           style: GoogleFonts.dmSans(fontSize: 13.5, color: AppTheme.textMuted),
         ),
         actions: [
@@ -247,7 +247,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: Column(
                     children: [
                       Text(
-                        'EWS Kota Semarang Mobile v1.0.0',
+                        'GITA CANTIK v1.0.0',
                         style: TextStyle(fontSize: 11, color: AppTheme.textMuted),
                       ),
                       Text(

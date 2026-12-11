@@ -5,7 +5,7 @@ import '../../theme/app_theme.dart';
 import '../bouncing_button.dart';
 
 /// App bar khusus untuk halaman utama (HomeScreen) yang menampilkan
-/// identitas sistem EWS, indikator status online, notifikasi peringatan,
+/// identitas GITA CANTIK, indikator status online, notifikasi peringatan,
 /// dan avatar profil pengguna.
 class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
   final int alertCount;
@@ -52,7 +52,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'EWS',
+                'GITA CANTIK',
                 style: GoogleFonts.manrope(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,

@@ -1,4 +1,6 @@
-# ews_mobile
+# GITA CANTIK
+
+Digitalisasi Peringatan Dini dan Permukaan Air.
 
 A new Flutter project.
 
