@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
+import '../services/ews_data_service.dart';
 
 class CctvScreen extends StatelessWidget {
   const CctvScreen({super.key});
@@ -8,7 +9,7 @@ class CctvScreen extends StatelessWidget {
     (
       'Sungai Bugangan',
       'ST-BUGANGAN',
-      'http://192.168.1.251:8888/dahua/index.m3u8'
+      '/api/cctv/bugangan/index.m3u8'
     ),
     (
       'Sungai Trimulyo',
@@ -19,7 +20,7 @@ class CctvScreen extends StatelessWidget {
       'Sungai Ahmad Dahlan',
       'ST-AHMAD-DAHLAN',
       String.fromEnvironment('CCTV_AHMAD_DAHLAN_URL',
-          defaultValue: 'http://192.168.1.251:8888/ahmaddahlan/index.m3u8')
+          defaultValue: '/api/cctv/ahmad-dahlan/index.m3u8')
     ),
   ];
 
@@ -60,7 +61,12 @@ class CctvScreen extends StatelessWidget {
                                                           color:
                                                               Colors.white70))
                                                   : _CameraPlayer(
-                                                      uri: Uri.parse(url))))),
+                                                      uri: url.startsWith('/')
+                                                          ? gatewayUri(url, {})
+                                                          : Uri.parse(url),
+                                                      headers: url.startsWith('/')
+                                                          ? EwsDataService().authHeaders
+                                                          : const {})))),
                                 ],
                               ))),
                   ],
@@ -70,13 +76,15 @@ class CctvScreen extends StatelessWidget {
 
 class _CameraPlayer extends StatefulWidget {
   final Uri uri;
-  const _CameraPlayer({required this.uri});
+  final Map<String, String> headers;
+  const _CameraPlayer({required this.uri, required this.headers});
   @override
   State<_CameraPlayer> createState() => _CameraPlayerState();
 }
 
 class _CameraPlayerState extends State<_CameraPlayer> {
-  late final player = VideoPlayerController.networkUrl(widget.uri);
+  late final player = VideoPlayerController.networkUrl(
+      widget.uri, httpHeaders: widget.headers);
   late final Future<void> ready = start();
   Future<void> start() async {
     await player.initialize().timeout(const Duration(seconds: 30));
@@ -94,7 +102,7 @@ class _CameraPlayerState extends State<_CameraPlayer> {
       future: ready,
       builder: (context, snapshot) {
         const error = Text(
-            'Video tidak tersedia. Periksa IP laptop dan relay, lalu kembali untuk mencoba lagi.',
+            'Video tidak tersedia. Kembali lalu buka CCTV untuk mencoba lagi.',
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.white70));
         if (snapshot.hasError) return error;

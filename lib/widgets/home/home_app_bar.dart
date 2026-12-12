@@ -36,16 +36,10 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
       title: Row(
         children: [
           // Green Brand Box Logo
-          Container(
+          Image.asset(
+            'assets/gita-cantik-logo.png',
             width: 34,
             height: 34,
-            decoration: BoxDecoration(
-              color: AppTheme.brandGreen,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: const Center(
-              child: Icon(Icons.waves_rounded, color: Colors.white, size: 20),
-            ),
           ),
           const SizedBox(width: 10),
           Column(

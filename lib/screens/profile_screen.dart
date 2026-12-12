@@ -251,7 +251,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         style: TextStyle(fontSize: 11, color: AppTheme.textMuted),
                       ),
                       Text(
-                        'Magang PT. RIES & DPU Kota Semarang',
+                        ' PT. RIES & DPU Kota Semarang',
                         style: TextStyle(fontSize: 10, color: AppTheme.textSubtle),
                       ),
                     ],

@@ -8,7 +8,6 @@ import '../widgets/home/alerts_dialog.dart';
 import '../widgets/home/home_alert_banner.dart';
 import '../widgets/home/home_app_bar.dart';
 import '../widgets/home/home_page_header.dart';
-import '../widgets/home/gateway_panel.dart';
 import '../widgets/home/kpi_stats_grid.dart';
 import '../widgets/home/river_level_diagram.dart';
 import '../widgets/home/station_preview_card.dart';
@@ -65,12 +64,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   // Judul dan deskripsi halaman
                   const HomePageHeader(),
-                  const SizedBox(height: 16),
-                  if (selectedStation != null)
-                    GatewayPanel(key: ValueKey(selectedStation.id), stationId: selectedStation.id, stationName: selectedStation.name),
-                  const SizedBox(height: 16),
-                  const Text('Contoh pemantauan sungai'),
-
+                  if (gatewayMode == 'SIMULATION') ...[
+                    const SizedBox(height: 12),
+                    const Text('Mode Demo (data sensor simulasi)'),
+                  ],
                   const SizedBox(height: 16),
 
                   // Banner peringatan siaga darurat (jika ada stasiun dalam status bahaya/waspada)

@@ -75,7 +75,7 @@ class _GatewayPanelState extends State<GatewayPanel> {
                 Text('Gateway ${widget.stationName}',
                     style: Theme.of(context).textTheme.titleMedium),
                 Text(
-                    '$gatewayMode · ${message.isNotEmpty ? message : stale ? 'Menunggu sampel baru' : 'Data terkini'}'),
+                    '${gatewayMode == 'SIMULATION' ? 'Mode Demo (data simulasi)' : 'Sensor lapangan'} · ${message.isNotEmpty ? message : stale ? 'Menunggu sampel baru' : 'Data terkini'}'),
                 if (last != null && time != null) ...[
                   Text(
                       '${(last['water_level'] as num).toStringAsFixed(2)} m · ${last['status'] ?? 'Status belum tersedia'}'),

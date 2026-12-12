@@ -21,6 +21,9 @@ void main() {
     ),
   );
   runApp(const EwsApp());
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    EwsDataService().restoreSession();
+  });
 }
 
 class EwsApp extends StatelessWidget {
@@ -37,6 +40,9 @@ class EwsApp extends StatelessWidget {
       home: ListenableBuilder(
         listenable: dataService,
         builder: (context, _) {
+          if (dataService.restoringSession) {
+            return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          }
           if (!dataService.isAuthenticated) {
             return const LoginScreen();
           }

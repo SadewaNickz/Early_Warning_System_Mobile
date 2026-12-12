@@ -18,6 +18,25 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "gitacantik/alerts")
+            .setMethodCallHandler { call, result ->
+                val service = Intent(this, RiverMonitor::class.java)
+                when (call.method) {
+                    "start" -> {
+                        service.putExtra("settings", call.arguments as String)
+                        androidx.core.content.ContextCompat.startForegroundService(this, service)
+                        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                            != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 401)
+                        }
+                    }
+                    "stop" -> stopService(service)
+                    "limits" -> getSharedPreferences("river", MODE_PRIVATE).edit()
+                        .putString("limits", call.arguments as String).apply()
+                    else -> { result.notImplemented(); return@setMethodCallHandler }
+                }
+                result.success(null)
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
             .setMethodCallHandler { call, result ->
                 when (call.method) {

@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
 import '../models/station_model.dart';
@@ -22,30 +24,25 @@ class EwsDataService extends ChangeNotifier {
 
   late UserModel currentUser;
   String? _token;
-  String? _customGatewayUrl;
+
+  Future<void> _alerts(String method, [String? settings]) async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await const MethodChannel('gitacantik/alerts').invokeMethod<void>(method, settings);
+    } on PlatformException catch (error) {
+      debugPrint('Notifikasi Android: ${error.code}');
+    }
+  }
+
+  String get _limits => jsonEncode({for (final s in _stations) s.id: s.limit});
 
   bool get isAuthenticated => _token != null;
   Map<String, String> get authHeaders => {'Authorization': 'Bearer ${_token ?? ''}'};
 
-  String get defaultGatewayBaseUrl {
+  String get gatewayBaseUrl {
     if (_envApiUrl.isNotEmpty) return _envApiUrl.replaceAll(RegExp(r'/+$'), '');
     final android = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
     return 'http://${android ? '10.0.2.2' : 'localhost'}:8000';
-  }
-
-  String get gatewayBaseUrl => _customGatewayUrl ?? defaultGatewayBaseUrl;
-
-  void setGatewayUrl(String? rawUrl) {
-    final trimmed = rawUrl?.trim() ?? '';
-    if (trimmed.isEmpty) {
-      _customGatewayUrl = null;
-    } else {
-      final withScheme = trimmed.startsWith('http://') || trimmed.startsWith('https://')
-          ? trimmed
-          : 'http://$trimmed';
-      _customGatewayUrl = withScheme.replaceAll(RegExp(r'/+$'), '');
-    }
-    notifyListeners();
   }
 
   Uri buildUri(String path, [Map<String, String> query = const {}]) {
@@ -55,23 +52,49 @@ class EwsDataService extends ChangeNotifier {
     return resolved.replace(queryParameters: query);
   }
 
-  Future<({bool ok, String message})> testGatewayConnection() async {
+  static const _storage = FlutterSecureStorage();
+  String get _sessionKey => 'session:$gatewayBaseUrl';
+  bool restoringSession = true;
+
+  Future<void> restoreSession() async {
     try {
-      final response = await http
-          .get(buildUri('/api/health'))
-          .timeout(const Duration(seconds: 4));
+      if (kIsWeb) return;
+      final token = await _storage.read(key: _sessionKey);
+      if (token == null) return;
+      final response = await http.get(buildUri('/api/auth/session'),
+        headers: {'Authorization': 'Bearer $token'},
+      ).timeout(const Duration(seconds: 10));
+      if (response.statusCode == 401) await _storage.delete(key: _sessionKey);
       if (response.statusCode == 200) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
-        final apiState = data['api'] ?? 'ONLINE';
-        final dataState = data['data_status'] ?? '-';
-        return (ok: true, message: 'Terhubung ($apiState • Data $dataState)');
+        await _activateSession(token, jsonDecode(response.body)['user']);
       }
-      return (ok: false, message: 'Server merespons HTTP ${response.statusCode}.');
     } catch (_) {
-      return (
-        ok: false,
-        message: 'Tidak dapat terhubung ke $gatewayBaseUrl',
-      );
+      debugPrint('Sesi tersimpan belum dapat dipulihkan.');
+    } finally {
+      restoringSession = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _activateSession(String token, dynamic user) async {
+    currentUser = UserModel(id: user['id'], name: user['name'], role: user['role'], agency: user['agency'], initials: user['initials']);
+    _token = token;
+    await _alerts('limits', _limits);
+    await _alerts('start', jsonEncode({'url': gatewayBaseUrl, 'mode': gatewayMode, 'token': token,
+      'stations': {for (final s in _stations) s.id: s.name}}));
+    unawaited(refreshData());
+  }
+
+  Future<void> _storeSession(String? token) async {
+    if (kIsWeb) return;
+    try {
+      if (token == null) {
+        await _storage.delete(key: _sessionKey);
+      } else {
+        await _storage.write(key: _sessionKey, value: token);
+      }
+    } catch (_) {
+      debugPrint('Penyimpanan sesi tidak tersedia.');
     }
   }
 
@@ -85,13 +108,12 @@ class EwsDataService extends ChangeNotifier {
       if (response.statusCode == 401) return 'ID atau kata sandi salah.';
       if (response.statusCode != 200) return 'Login gagal (HTTP ${response.statusCode}). Periksa gateway.';
       final data = jsonDecode(response.body);
-      final user = data['user'];
-      currentUser = UserModel(id: user['id'], name: user['name'], role: user['role'], agency: user['agency'], initials: user['initials']);
-      _token = data['token'] as String;
+      final token = data['token'] as String;
+      await _storeSession(token);
+      await _activateSession(token, data['user']);
     } catch (_) {
-      return 'Gateway tidak dapat dihubungi ($gatewayBaseUrl). Jika pakai HP fisik, atur ke IP laptop (contoh http://192.168.8.139:8000).';
+      return 'Server tidak dapat dihubungi ($gatewayBaseUrl). Periksa koneksi internet dan alamat server.';
     }
-    refreshData();
     notifyListeners();
     return null;
   }
@@ -99,6 +121,8 @@ class EwsDataService extends ChangeNotifier {
   void logout() {
     final headers = authHeaders;
     _token = null;
+    unawaited(_storeSession(null));
+    unawaited(_alerts('stop'));
     unawaited(_revoke(headers));
     _rainTimer?.cancel();
     for (var i = 0; i < _stations.length; i++) {
@@ -161,6 +185,7 @@ class EwsDataService extends ChangeNotifier {
   void updateStationLimit(int index, double newLimit) {
     if (index >= 0 && index < _stations.length) {
       _stations[index] = _stations[index].copyWith(limit: newLimit);
+      unawaited(_alerts('limits', _limits));
       notifyListeners();
     }
   }
