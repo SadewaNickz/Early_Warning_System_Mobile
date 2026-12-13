@@ -259,7 +259,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
         ),
         const SizedBox(height: 4),
         Text(
-          'Digitalisasi Peringatan Dini dan Permukaan Air',
+          'Digitalisasi Peringatan Dini Cuaca dan Tinggi Muka Air Sungai',
           textAlign: TextAlign.center,
           style: GoogleFonts.dmSans(
             fontSize: 13.5,
@@ -316,7 +316,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                 autofillHints: const [AutofillHints.username],
                 style: GoogleFonts.dmSans(fontSize: 14.5, color: AppTheme.textPrimary),
                 decoration: InputDecoration(
-                  hintText: 'NIP atau ID petugas',
+                  hintText: 'Masukkan nama pengguna',
                   hintStyle: GoogleFonts.dmSans(color: const Color(0xFFA4B0AA), fontSize: 13.5),
                   prefixIcon: const Icon(Icons.person_outline_rounded, color: Color(0xFF81948B), size: 20),
                   filled: true,
@@ -492,7 +492,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
         ),
         const SizedBox(height: 3),
         Text(
-          'v1.0 • Magang PT. RIES',
+          'v1.0 • PT. RIES',
           style: GoogleFonts.dmSans(
             fontSize: 11,
             color: const Color(0xFF9CAAA1),

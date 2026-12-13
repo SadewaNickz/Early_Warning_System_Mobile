@@ -17,7 +17,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _editLimits(int index) async {
     final station = _dataService.stations[index];
     final values = Map<String,double>.of(station.thresholds);
-    const labels = {'talut':'Batas talut (m)', 'warning':'Mendekati talut mulai (m)',
+    const labels = {'talut':'Batas tinggi air (m)', 'warning':'Peringatan mulai (m)',
       'danger':'Bahaya mulai (m)', 'drizzle':'Gerimis mulai (mm/jam)',
       'light':'Hujan ringan mulai (mm/jam)', 'heavy':'Hujan lebat mulai (mm/jam)'};
     String? error;
@@ -40,7 +40,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           }
           if (ctx.mounted) Navigator.pop(ctx);
         } catch (_) {
-          if (ctx.mounted) change(() { saving = false; error = 'Gagal menyimpan. Periksa nilai, urutan ambang, dan koneksi.'; });
+          if (ctx.mounted) change(() { saving = false; error = 'Belum bisa menyimpan. Periksa angka dan koneksi internet.'; });
         }
       }, child: const Text('Simpan'))],
     )));
@@ -53,11 +53,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         title: Text(
-          'Konfirmasi Keluar',
+          'Keluar dari akun?',
           style: GoogleFonts.manrope(fontSize: 16, fontWeight: FontWeight.bold),
         ),
         content: Text(
-          'Apakah Anda yakin ingin keluar dari sesi GITA CANTIK?',
+          'Anda perlu masuk lagi untuk melihat data sungai.',
           style: GoogleFonts.dmSans(fontSize: 13.5, color: AppTheme.textMuted),
         ),
         actions: [
@@ -107,7 +107,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Container(color: AppTheme.border, height: 1),
             ),
             title: Text(
-              'Profil & Pengaturan Sistem',
+              'Profil & Pengaturan',
               style: GoogleFonts.manrope(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
@@ -173,12 +173,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                 // Setting Ambang Batas
                 Text(
-                  'Pengaturan Ambang Batas Talut (m)',
+                  'Pengaturan peringatan',
                   style: GoogleFonts.manrope(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
                 ),
                 const SizedBox(height: 3),
                 const Text(
-                  'Tentukan batas tinggi muka air pemicu alarm peringatan siaga & bahaya.',
+                  'Atur kapan peringatan tinggi air dan hujan muncul.',
                   style: TextStyle(fontSize: 11, color: AppTheme.textMuted),
                 ),
                 const SizedBox(height: 10),
@@ -207,7 +207,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         TextButton(
                           onPressed: _dataService.currentUser.role.toLowerCase() == 'administrator'
                               ? () => _editLimits(index) : null,
-                          child: const Text('Atur notifikasi'),
+                          child: const Text('Atur peringatan'),
                         ),
                       ],
                     ),
@@ -243,7 +243,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         const Icon(Icons.logout_rounded, size: 18, color: AppTheme.danger),
                         const SizedBox(width: 8),
                         Text(
-                          'Keluar dari Sistem (Logout)',
+                          'Keluar dari akun',
                           style: GoogleFonts.manrope(
                             fontWeight: FontWeight.w700,
                             fontSize: 13,

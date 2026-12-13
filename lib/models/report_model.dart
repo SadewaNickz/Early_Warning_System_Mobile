@@ -53,6 +53,8 @@ class ReportStationSummary {
   final double avgWaterLevel;
   final double periodRainfallMm;
   final double todayRainfallMm;
+  final String? todayRainFromWib;
+  final String? todayRainToWib;
   final int sampleCount;
   final int alarmCount;
 
@@ -68,6 +70,8 @@ class ReportStationSummary {
     required this.avgWaterLevel,
     required this.periodRainfallMm,
     required this.todayRainfallMm,
+    this.todayRainFromWib,
+    this.todayRainToWib,
     required this.sampleCount,
     required this.alarmCount,
   });
@@ -85,6 +89,8 @@ class ReportStationSummary {
       avgWaterLevel: (json['avg_water_level'] as num?)?.toDouble() ?? 0.0,
       periodRainfallMm: (json['period_rainfall_mm'] as num?)?.toDouble() ?? 0.0,
       todayRainfallMm: (json['today_rainfall_mm'] as num?)?.toDouble() ?? 0.0,
+      todayRainFromWib: json['today_rain_from_wib'] as String?,
+      todayRainToWib: json['today_rain_to_wib'] as String?,
       sampleCount: (json['sample_count'] as num?)?.toInt() ?? 0,
       alarmCount: (json['alarm_count'] as num?)?.toInt() ?? 0,
     );

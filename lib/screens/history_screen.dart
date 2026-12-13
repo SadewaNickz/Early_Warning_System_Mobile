@@ -88,7 +88,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
-        _errorMessage = e.toString().replaceFirst('Exception: ', '');
+        _errorMessage = e is ReportRequestException
+            ? e.message
+            : 'Laporan belum bisa dimuat. Periksa koneksi internet, lalu coba lagi.';
       });
     }
   }
@@ -116,7 +118,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          content: Text(
+            e is ReportRequestException
+                ? e.message
+                : 'Laporan belum bisa diunduh. Coba lagi.',
+          ),
           backgroundColor: AppTheme.danger,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -162,7 +168,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
-                          'File tersimpan di ${saved.displayPath}. Buka melalui aplikasi File/PDF viewer.',
+                          'Laporan tersimpan di ${saved.displayPath}. Buka dari aplikasi File di perangkat Anda.',
                         ),
                         behavior: SnackBarBehavior.floating,
                       ),
@@ -184,7 +190,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       ),
       builder: (ctx) {
         final stationText = _selectedNodeId == null
-            ? 'Semua Pos Sungai'
+            ? 'Semua lokasi sungai'
             : _dataService.stations
                 .firstWhere(
                   (s) => s.id == _selectedNodeId,
@@ -213,7 +219,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  'Unduh Laporan Database',
+                  'Unduh laporan',
                   style: GoogleFonts.manrope(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
@@ -230,8 +236,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   icon: Icons.picture_as_pdf_rounded,
                   iconColor: AppTheme.danger,
                   iconBg: AppTheme.dangerBg,
-                  title: 'Laporan Rapi (PDF A4)',
-                  subtitle: 'Ringkasan KPI, statistik per pos, tabel log & riwayat alarm.',
+                  title: 'Laporan PDF',
+                  subtitle: 'Ringkasan kondisi sungai, catatan pengukuran, dan peringatan.',
                   onTap: () {
                     Navigator.pop(ctx);
                     _downloadReport('pdf');
@@ -242,8 +248,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   icon: Icons.table_chart_rounded,
                   iconColor: AppTheme.brandGreen,
                   iconBg: AppTheme.brandGreenLight,
-                  title: 'Data Mentah Spreadsheet (CSV)',
-                  subtitle: 'Ekspor hingga 2.000 rekaman database siap buka di Excel.',
+                  title: 'Tabel data (CSV)',
+                  subtitle: 'Hingga 2.000 catatan yang bisa dibuka di Excel.',
                   onTap: () {
                     Navigator.pop(ctx);
                     _downloadReport('csv');
@@ -318,7 +324,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Widget build(BuildContext context) {
     final stations = _dataService.stations;
     final stationLabel = _selectedNodeId == null
-        ? 'Semua Pos Sungai'
+        ? 'Semua lokasi sungai'
         : stations
             .firstWhere(
               (s) => s.id == _selectedNodeId,
@@ -346,7 +352,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh_rounded, color: AppTheme.textPrimary, size: 21),
-            tooltip: 'Muat ulang dari database',
+            tooltip: 'Perbarui laporan',
             onPressed: _isLoading ? null : _loadReport,
           ),
           Padding(
@@ -402,8 +408,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
             const SizedBox(height: 12),
 
-            // 2. Quick Download & Database Source Banner
-            _buildDatabaseBanner(),
+            _buildReportPeriodBanner(),
 
             const SizedBox(height: 12),
 
@@ -416,7 +421,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       CircularProgressIndicator(color: AppTheme.brandGreen),
                       SizedBox(height: 12),
                       Text(
-                        'Memuat laporan dari database...',
+                        'Memuat laporan...',
                         style: TextStyle(fontSize: 12.5, color: AppTheme.textMuted),
                       ),
                     ],
@@ -495,7 +500,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   const DropdownMenuItem<String?>(
                     value: null,
                     child: Text(
-                      'Semua Pos Sungai (3 Stasiun)',
+                      'Semua lokasi sungai',
                       style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary),
                     ),
                   ),
@@ -503,7 +508,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     (s) => DropdownMenuItem<String?>(
                       value: s.id,
                       child: Text(
-                        '${s.name} (${s.id})',
+                        s.name,
                         style: const TextStyle(fontSize: 12.5, color: AppTheme.textPrimary),
                       ),
                     ),
@@ -572,7 +577,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             controller: _searchController,
             style: const TextStyle(color: AppTheme.textPrimary, fontSize: 12.5),
             decoration: InputDecoration(
-              hintText: 'Cari waktu, pos sungai, atau status...',
+              hintText: 'Cari waktu, nama sungai, atau kondisi...',
               hintStyle: const TextStyle(color: AppTheme.textMuted, fontSize: 12.5),
               prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.textMuted, size: 19),
               suffixIcon: _searchFilter.isNotEmpty
@@ -642,9 +647,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
-  Widget _buildDatabaseBanner() {
+  Widget _buildReportPeriodBanner() {
     final rangeText = _report == null
-        ? 'Sinkronisasi data telemetri langsung dari database SQLite gateway.'
+        ? 'Pilih lokasi dan rentang waktu untuk melihat laporan.'
         : '${_report!.fromWib} - ${_report!.toWib}';
     return Container(
       padding: const EdgeInsets.all(12),
@@ -655,14 +660,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.storage_rounded, color: AppTheme.brandGreen, size: 20),
+          const Icon(Icons.date_range_rounded, color: AppTheme.brandGreen, size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Data Langsung Database SQLite',
+                  'Rentang waktu laporan',
                   style: TextStyle(
                     fontSize: 11.5,
                     color: AppTheme.brandGreenDark,
@@ -763,14 +768,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
         children: [
           Expanded(
             child: _tabButton(
-              label: 'Log Telemetri (${report.logs.length})',
+              label: 'Pengukuran (${report.logs.length})',
               selected: _activeLogTab == 0,
               onTap: () => setState(() => _activeLogTab = 0),
             ),
           ),
           Expanded(
             child: _tabButton(
-              label: 'Riwayat Alarm (${report.alarms.length})',
+              label: 'Peringatan (${report.alarms.length})',
               selected: _activeLogTab == 1,
               onTap: () => setState(() => _activeLogTab = 1),
             ),
@@ -828,7 +833,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ),
           child: const Center(
             child: Text(
-              'Tidak ada log telemetri yang cocok dengan filter.',
+              'Tidak ada pengukuran yang cocok dengan pilihan Anda.',
               style: TextStyle(fontSize: 12, color: AppTheme.textMuted),
             ),
           ),
@@ -881,10 +886,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           color: AppTheme.textPrimary,
                         ),
                       ),
-                      Text(
-                        '${log.area} • Gateway: ${log.gatewayStatus}',
-                        style: const TextStyle(fontSize: 10.5, color: AppTheme.textMuted),
-                      ),
                     ],
                   ),
                 ),
@@ -918,7 +919,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   ),
                   child: Row(
                     children: [
-                      const Text('TMA: ', style: TextStyle(fontSize: 10.5, color: AppTheme.textMuted)),
+                      const Text('Tinggi air: ', style: TextStyle(fontSize: 10.5, color: AppTheme.textMuted)),
                       Text(
                         '${log.height.toStringAsFixed(2)} m',
                         style: const TextStyle(
@@ -1005,7 +1006,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ),
           child: const Center(
             child: Text(
-              'Tidak ada perubahan status alarm pada periode ini.',
+              'Tidak ada perubahan kondisi pada rentang waktu ini.',
               style: TextStyle(fontSize: 12, color: AppTheme.textMuted),
             ),
           ),
@@ -1060,7 +1061,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${ev.previousStatus} -> ${ev.newStatus} • TMA ${ev.waterLevel.toStringAsFixed(2)} m',
+                    '${ev.previousStatus} menjadi ${ev.newStatus} • Tinggi air ${ev.waterLevel.toStringAsFixed(2)} m',
                     style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color),
                   ),
                   const SizedBox(height: 2),

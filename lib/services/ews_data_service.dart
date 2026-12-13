@@ -16,6 +16,12 @@ Uri gatewayUri(String path, Map<String, String> query) {
   return EwsDataService().buildUri(path, query);
 }
 
+class ReportRequestException implements Exception {
+  final String message;
+
+  const ReportRequestException(this.message);
+}
+
 class EwsDataService extends ChangeNotifier {
   // Singleton pattern for easy global access
   static final EwsDataService _instance = EwsDataService._internal();
@@ -99,20 +105,20 @@ class EwsDataService extends ChangeNotifier {
   }
 
   Future<String?> login(String username, String password) async {
-    if (username.trim().isEmpty || password.isEmpty) return 'ID dan kata sandi wajib diisi.';
+    if (username.trim().isEmpty || password.isEmpty) return 'Masukkan nama pengguna dan kata sandi.';
     try {
       final response = await http.post(gatewayUri('/api/auth/login', {}),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'username': username.trim(), 'password': password}),
       ).timeout(const Duration(seconds: 10));
-      if (response.statusCode == 401) return 'ID atau kata sandi salah.';
-      if (response.statusCode != 200) return 'Login gagal (HTTP ${response.statusCode}). Periksa gateway.';
+      if (response.statusCode == 401) return 'Nama pengguna atau kata sandi salah.';
+      if (response.statusCode != 200) return 'Belum bisa masuk. Coba lagi nanti.';
       final data = jsonDecode(response.body);
       final token = data['token'] as String;
       await _storeSession(token);
       await _activateSession(token, data['user']);
     } catch (_) {
-      return 'Server tidak dapat dihubungi ($gatewayBaseUrl). Periksa koneksi internet dan alamat server.';
+      return 'Belum bisa masuk. Periksa koneksi internet, lalu coba lagi.';
     }
     notifyListeners();
     return null;
@@ -135,7 +141,7 @@ class EwsDataService extends ChangeNotifier {
   final List<StationModel> _stations = [
     const StationModel(
       id: 'ST-BUGANGAN',
-      name: 'Sungai Bugangan',
+      name: 'Sungai Banger',
       area: 'ST-BUGANGAN',
       height: 2.35,
       limit: 4.5,
@@ -143,7 +149,7 @@ class EwsDataService extends ChangeNotifier {
     ),
     const StationModel(
       id: 'ST-TRIMULYO',
-      name: 'Sungai Trimulyo',
+      name: 'Rumah Pompa Trimulyo',
       area: 'ST-TRIMULYO',
       height: 3.82,
       limit: 4.5,
@@ -151,7 +157,7 @@ class EwsDataService extends ChangeNotifier {
     ),
     const StationModel(
       id: 'ST-AHMAD-DAHLAN',
-      name: 'Sungai Ahmad Dahlan',
+      name: 'Saluran Jalan Ahmad Dahlan',
       area: 'ST-AHMAD-DAHLAN',
       height: 1.85,
       limit: 4.0,
@@ -207,7 +213,7 @@ class EwsDataService extends ChangeNotifier {
     _loadingRain = true;
     _rainTimer?.cancel();
     final session = _token;
-    Map<String, dynamic> totals = {};
+    Map<String, dynamic> lastHourRain = {};
     final Map<String, double> latestHeights = {};
     try {
       final rulesFuture = http.get(buildUri('/api/alert-limits'), headers: authHeaders)
@@ -227,8 +233,8 @@ class EwsDataService extends ChangeNotifier {
             if (response.statusCode == 401 && session == _token) logout();
             if (response.statusCode == 200) {
               final decoded = jsonDecode(response.body);
-              if (decoded is Map<String, dynamic> && decoded['totals'] is Map) {
-                totals = Map<String, dynamic>.from(decoded['totals'] as Map);
+              if (decoded is Map<String, dynamic> && decoded['last_hour'] is Map) {
+                lastHourRain = Map<String, dynamic>.from(decoded['last_hour'] as Map);
               }
             }
           })
@@ -291,7 +297,7 @@ class EwsDataService extends ChangeNotifier {
     if (!isAuthenticated) return;
     for (var i = 0; i < _stations.length; i++) {
       final id = _stations[i].id;
-      final rawRain = totals[id];
+      final rawRain = lastHourRain[id];
       final rain = rawRain is num ? rawRain.toDouble() : null;
       _stations[i] = _stations[i].copyWith(
         height: latestHeights[id],
@@ -332,7 +338,7 @@ class EwsDataService extends ChangeNotifier {
     int limit = 150,
   }) async {
     if (!isAuthenticated) {
-      throw Exception('Sesi belum aktif. Silakan masuk kembali.');
+      throw const ReportRequestException('Silakan masuk kembali untuk melihat laporan.');
     }
     final query = <String, String>{
       'mode': gatewayMode,
@@ -353,10 +359,10 @@ class EwsDataService extends ChangeNotifier {
 
     if (response.statusCode == 401) {
       logout();
-      throw Exception('Sesi berakhir. Silakan masuk kembali.');
+      throw const ReportRequestException('Silakan masuk kembali untuk melihat laporan.');
     }
     if (response.statusCode != 200) {
-      throw Exception('Gagal memuat laporan dari server (${response.statusCode}).');
+      throw const ReportRequestException('Laporan belum bisa dimuat. Coba lagi nanti.');
     }
 
     final decoded = jsonDecode(response.body) as Map<String, dynamic>;
@@ -376,7 +382,7 @@ class EwsDataService extends ChangeNotifier {
     int limit = 1000,
   }) async {
     if (!isAuthenticated) {
-      throw Exception('Sesi belum aktif. Silakan masuk kembali.');
+      throw const ReportRequestException('Silakan masuk kembali untuk mengunduh laporan.');
     }
     final query = <String, String>{
       'format': format,
@@ -398,10 +404,10 @@ class EwsDataService extends ChangeNotifier {
 
     if (response.statusCode == 401) {
       logout();
-      throw Exception('Sesi berakhir. Silakan masuk kembali.');
+      throw const ReportRequestException('Silakan masuk kembali untuk mengunduh laporan.');
     }
     if (response.statusCode != 200) {
-      throw Exception('Gagal mengunduh laporan (${response.statusCode}).');
+      throw const ReportRequestException('Laporan belum bisa diunduh. Coba lagi nanti.');
     }
 
     final disposition = response.headers['content-disposition'] ?? '';

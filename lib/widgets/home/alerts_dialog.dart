@@ -25,7 +25,7 @@ class AlertsDialog {
         ),
         content: alertStations.isEmpty
             ? const Text(
-                'Semua stasiun sungai saat ini dalam batas aman.',
+                'Semua lokasi sungai saat ini dalam batas aman.',
                 style: TextStyle(fontSize: 13),
               )
             : SizedBox(
@@ -46,7 +46,7 @@ class AlertsDialog {
                         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                       ),
                       subtitle: Text(
-                        'TMA: ${item.height} m (Ambang: ${item.limit} m) • ${item.computedStatus}',
+                        'Tinggi air ${item.height} m (batas ${item.limit} m) • ${item.computedStatus}',
                         style: const TextStyle(fontSize: 11, color: AppTheme.textMuted),
                       ),
                     );

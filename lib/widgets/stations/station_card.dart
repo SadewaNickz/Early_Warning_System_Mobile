@@ -127,7 +127,7 @@ class StationCard extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text(
-                      'Tinggi Muka Air (TMA)',
+                      'Tinggi air',
                       style: TextStyle(fontSize: 10.5, color: AppTheme.textMuted),
                     ),
                     Text(
@@ -173,9 +173,9 @@ class StationCard extends StatelessWidget {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('Hujan hari ini', style: TextStyle(fontSize: 9, color: AppTheme.textMuted)),
+                            const Text('Hujan 1 jam terakhir', style: TextStyle(fontSize: 9, color: AppTheme.textMuted)),
                             Text(
-                              station.dailyRainLabel,
+                              station.recentRainLabel,
                               style: const TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.bold,
@@ -210,7 +210,7 @@ class StationCard extends StatelessWidget {
                           children: [
                             const Text('Sensor Radar', style: TextStyle(fontSize: 9, color: AppTheme.textMuted)),
                             Text(
-                              station.online ? 'Online' : 'Terputus',
+                              station.online ? 'Terhubung' : 'Terputus',
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.bold,

@@ -17,9 +17,9 @@ class StationModel {
   /// Ketinggian Tinggi Muka Air (TMA) saat ini dalam meter
   final double height;
 
-  /// Akumulasi curah hujan hari ini (WIB) dalam milimeter (mm)
+  /// Curah hujan satu jam terakhir dalam milimeter (mm).
   final double? rain;
-  String get dailyRainLabel => rain == null ? 'Belum tersedia' : '${rain!.toStringAsFixed(1)} mm';
+  String get recentRainLabel => rain == null ? 'Belum tersedia' : '${rain!.toStringAsFixed(1)} mm';
 
   /// Batas ambang talut sungai dalam meter
   final double limit;

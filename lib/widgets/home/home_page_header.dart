@@ -12,7 +12,7 @@ class HomePageHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Digitalisasi Peringatan Dini dan Permukaan Air',
+          'Digitalisasi Peringatan Dini Cuaca dan Tinggi Muka Air Sungai',
           style: TextStyle(
             fontSize: 9.5,
             fontWeight: FontWeight.w700,

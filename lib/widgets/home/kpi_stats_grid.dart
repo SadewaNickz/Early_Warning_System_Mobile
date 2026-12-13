@@ -32,7 +32,7 @@ class KpiStatsGrid extends StatelessWidget {
           children: [
             _WebStatCard(
               width: cardWidth,
-              label: 'Total stasiun',
+              label: 'Lokasi pantauan',
               value: '$totalStations',
               note: '$totalStations titik pantau DPU',
               icon: Icons.pin_drop_outlined,
@@ -56,9 +56,9 @@ class KpiStatsGrid extends StatelessWidget {
             ),
             _WebStatCard(
               width: cardWidth,
-              label: 'Sensor aktif',
+              label: 'Lokasi terhubung',
               value: '$onlineCount/$totalStations',
-              note: 'IoT gateway terhubung',
+              note: 'Lokasi yang mengirim data',
               icon: Icons.wifi_rounded,
               isGreen: true,
             ),

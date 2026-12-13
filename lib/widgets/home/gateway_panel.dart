@@ -20,7 +20,7 @@ class _GatewayPanelState extends State<GatewayPanel> {
   final client = http.Client();
   Timer? timer;
   List<Map<String, dynamic>> rows = [];
-  String message = 'Menghubungi gateway…';
+  String message = 'Memuat data sungai…';
 
   @override
   void initState() {
@@ -46,7 +46,7 @@ class _GatewayPanelState extends State<GatewayPanel> {
         message = rows.isEmpty ? 'Belum ada pembacaan.' : '';
       });
     } catch (_) {
-      if (mounted) setState(() => message = 'Gateway tidak dapat dihubungi.');
+      if (mounted) setState(() => message = 'Data sungai belum bisa dimuat.');
     } finally {
       if (mounted) timer = Timer(const Duration(seconds: 5), poll);
     }
@@ -72,15 +72,15 @@ class _GatewayPanelState extends State<GatewayPanel> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Gateway ${widget.stationName}',
+                Text('${widget.stationName}',
                     style: Theme.of(context).textTheme.titleMedium),
                 Text(
-                    '${gatewayMode == 'SIMULATION' ? 'Mode Demo (data simulasi)' : 'Sensor lapangan'} · ${message.isNotEmpty ? message : stale ? 'Menunggu sampel baru' : 'Data terkini'}'),
+                    '${gatewayMode == 'SIMULATION' ? 'Data contoh' : 'Data lapangan'} · ${message.isNotEmpty ? message : stale ? 'Menunggu pengukuran baru' : 'Data terkini'}'),
                 if (last != null && time != null) ...[
                   Text(
                       '${(last['water_level'] as num).toStringAsFixed(2)} m · ${last['status'] ?? 'Status belum tersedia'}'),
                   Text(
-                      'Hujan per sampel ${last['rainfall']} mm · ${DateFormat('dd/MM/yyyy HH:mm:ss').format(time)}'),
+                      'Hujan pada pengukuran ini ${last['rainfall']} mm · ${DateFormat('dd/MM/yyyy HH:mm:ss').format(time)}'),
                   const SizedBox(height: 12),
                   SizedBox(
                       height: 90,

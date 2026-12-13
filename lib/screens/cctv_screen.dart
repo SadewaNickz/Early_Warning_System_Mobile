@@ -9,17 +9,17 @@ class CctvScreen extends StatelessWidget {
 
   static const cameras = [
     (
-      'Sungai Bugangan',
+      'Sungai Banger',
       'ST-BUGANGAN',
       '/api/cctv/bugangan/index.m3u8'
     ),
     (
-      'Sungai Trimulyo',
+      'Rumah Pompa Trimulyo',
       'ST-TRIMULYO',
       String.fromEnvironment('CCTV_TRIMULYO_URL')
     ),
     (
-      'Sungai Ahmad Dahlan',
+      'Saluran Jalan Ahmad Dahlan',
       'ST-AHMAD-DAHLAN',
       String.fromEnvironment('CCTV_AHMAD_DAHLAN_URL',
           defaultValue: '/api/cctv/ahmad-dahlan/index.m3u8')
@@ -52,7 +52,7 @@ class CctvScreen extends StatelessWidget {
                                   Padding(
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 10, vertical: 5),
-                                      child: Text('$name  /  $stationId',
+                                      child: Text(name,
                                           style: Theme.of(context)
                                               .textTheme
                                               .titleSmall)),
@@ -62,7 +62,7 @@ class CctvScreen extends StatelessWidget {
                                           child: Center(
                                               child: url.isEmpty
                                                   ? const Text(
-                                                      'Kamera belum dikonfigurasi',
+                                                      'Kamera belum tersedia',
                                                       style: TextStyle(
                                                           color:
                                                               Colors.white70))

@@ -32,19 +32,11 @@ class RiverLevelDiagram extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Status Ketinggian Talut',
+                'Kondisi tinggi air',
                 style: GoogleFonts.manrope(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: AppTheme.textPrimary,
-                ),
-              ),
-              Text(
-                '${(percent * 100).toStringAsFixed(0)}% Kapasitas',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: station.statusColor,
                 ),
               ),
             ],
@@ -74,7 +66,7 @@ class RiverLevelDiagram extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Batas Talut',
+                        'Batas tinggi air',
                         style: TextStyle(fontSize: 8, color: Colors.grey.shade500),
                       ),
                       Text(
@@ -147,11 +139,11 @@ class RiverLevelDiagram extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Hujan hari ini',
+                          'Hujan 1 jam terakhir',
                           style: TextStyle(fontSize: 9.5, color: AppTheme.textMuted),
                         ),
                         Text(
-                          station.dailyRainLabel,
+                          station.recentRainLabel,
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
@@ -178,11 +170,11 @@ class RiverLevelDiagram extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'IoT Gateway',
+                          'Koneksi perangkat',
                           style: TextStyle(fontSize: 9.5, color: AppTheme.textMuted),
                         ),
                         Text(
-                          station.online ? 'Online' : 'Offline',
+                          station.online ? 'Terhubung' : 'Terputus',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,

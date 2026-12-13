@@ -115,7 +115,7 @@ class StationDetailSheet {
                   label: const Text('Buka CCTV'),
                 )
               else
-                const Text('CCTV belum dikonfigurasi untuk lokasi ini.'),
+                const Text('Kamera belum tersedia di lokasi ini.'),
 
               const SizedBox(height: 14),
 
@@ -151,7 +151,7 @@ class StationDetailSheet {
                     Column(
                       children: [
                         const Text(
-                          'Batas Talut',
+                          'Batas tinggi air',
                           style: TextStyle(fontSize: 10, color: AppTheme.textMuted),
                         ),
                         const SizedBox(height: 4),
@@ -169,12 +169,12 @@ class StationDetailSheet {
                     Column(
                       children: [
                         const Text(
-                          'Hujan hari ini',
+                          'Hujan 1 jam terakhir',
                           style: TextStyle(fontSize: 10, color: AppTheme.textMuted),
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          station.dailyRainLabel,
+                          station.recentRainLabel,
                           style: GoogleFonts.manrope(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
@@ -189,7 +189,7 @@ class StationDetailSheet {
 
               const SizedBox(height: 18),
 
-              // Tombol Tutup Pratinjau
+              // Tombol Tutup
               BouncingButton(
                 scaleFactor: 0.95,
                 onTap: () => Navigator.pop(ctx),
@@ -209,7 +209,7 @@ class StationDetailSheet {
                   ),
                   child: const Center(
                     child: Text(
-                      'Tutup Pratinjau',
+                      'Tutup',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 13,

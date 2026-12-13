@@ -66,7 +66,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   const HomePageHeader(),
                   if (gatewayMode == 'SIMULATION') ...[
                     const SizedBox(height: 12),
-                    const Text('Mode Demo (data sensor simulasi)'),
+                    const Text('Data contoh, bukan kondisi sungai saat ini'),
                   ],
                   const SizedBox(height: 16),
 
@@ -156,7 +156,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             const Text(
-              'Kondisi sensor radar lapangan terkini',
+              'Tinggi air terbaru di tiap lokasi',
               style: TextStyle(fontSize: 11, color: AppTheme.textMuted),
             ),
           ],

@@ -24,30 +24,30 @@ class ReportSummarySection extends StatelessWidget {
           childAspectRatio: 1.52,
           children: [
             _kpiCard(
-              title: 'Tinggi Air Puncak',
+              title: 'Tinggi air tertinggi',
               value: '${kpis.peakWaterLevel.toStringAsFixed(2)} m',
               subtitle: kpis.peakStationName,
               icon: Icons.trending_up_rounded,
               accent: AppTheme.warning,
             ),
             _kpiCard(
-              title: 'Rata-rata TMA',
+              title: 'Rata-rata tinggi air',
               value: '${kpis.avgWaterLevel.toStringAsFixed(2)} m',
-              subtitle: '${kpis.totalSamples} sampel DB',
+              subtitle: '${kpis.totalSamples} pengukuran',
               icon: Icons.water_rounded,
               accent: AppTheme.brandGreen,
             ),
             _kpiCard(
-              title: 'Akumulasi Hujan',
+              title: 'Total hujan',
               value: '${kpis.totalRainfallMm.toStringAsFixed(1)} mm',
-              subtitle: 'Maks ${kpis.maxSampleRainfallMm.toStringAsFixed(1)} mm/sampel',
+              subtitle: 'Maks. sekali ukur ${kpis.maxSampleRainfallMm.toStringAsFixed(1)} mm',
               icon: Icons.cloud_outlined,
               accent: const Color(0xFF2563EB),
             ),
             _kpiCard(
-              title: 'Kejadian Alarm',
+              title: 'Perubahan kondisi',
               value: '${kpis.alarmEvents}',
-              subtitle: kpis.alarmEvents > 0 ? 'Perubahan status' : 'Kondisi stabil',
+              subtitle: kpis.alarmEvents > 0 ? 'Jumlah perubahan' : 'Tidak ada perubahan',
               icon: Icons.notifications_active_outlined,
               accent: kpis.alarmEvents > 0 ? AppTheme.danger : AppTheme.safe,
             ),
@@ -55,6 +55,20 @@ class ReportSummarySection extends StatelessWidget {
         ),
 
         const SizedBox(height: 14),
+
+        if (report.stations.isNotEmpty) ...[
+          Text('Total curah hujan hari ini', style: Theme.of(context).textTheme.titleSmall),
+          for (final station in report.stations)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(station.name),
+              subtitle: Text(station.todayRainFromWib != null && station.todayRainToWib != null
+                  ? '${station.todayRainfallMm.toStringAsFixed(1)} mm\n'
+                    'Pembacaan pukul ${station.todayRainFromWib}–${station.todayRainToWib} WIB'
+                  : 'Jam pembacaan belum tersedia.'),
+            ),
+          const SizedBox(height: 14),
+        ],
 
         // Per-station summary table card
         Container(
@@ -68,7 +82,7 @@ class ReportSummarySection extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Ringkasan Per Pos Sungai',
+                'Ringkasan tiap lokasi',
                 style: GoogleFonts.manrope(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
@@ -178,7 +192,7 @@ class ReportSummarySection extends StatelessWidget {
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
-                  '${st.latestStatus} (${st.latestGatewayStatus})',
+                  '${st.latestStatus}',
                   style: TextStyle(
                     fontSize: 9.5,
                     fontWeight: FontWeight.w700,
@@ -192,9 +206,9 @@ class ReportSummarySection extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _miniStat('Akhir', '${st.latestWaterLevel.toStringAsFixed(2)} m'),
-              _miniStat('Min/Maks', '${st.minWaterLevel.toStringAsFixed(2)} / ${st.maxWaterLevel.toStringAsFixed(2)} m'),
-              _miniStat('Talut', '${st.limit.toStringAsFixed(1)} m'),
+              _miniStat('Terakhir', '${st.latestWaterLevel.toStringAsFixed(2)} m'),
+              _miniStat('Rentang', '${st.minWaterLevel.toStringAsFixed(2)}–${st.maxWaterLevel.toStringAsFixed(2)} m'),
+              _miniStat('Batas air', '${st.limit.toStringAsFixed(1)} m'),
               _miniStat('Hujan', '${st.periodRainfallMm.toStringAsFixed(1)} mm'),
             ],
           ),

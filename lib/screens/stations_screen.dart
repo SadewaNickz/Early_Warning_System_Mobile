@@ -93,7 +93,7 @@ class _StationsScreenState extends State<StationsScreen> {
             if (!context.mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
-                content: Text('Data sensor stasiun telah diperbarui'),
+                content: Text('Data lokasi sudah diperbarui'),
                 duration: Duration(seconds: 1),
                 behavior: SnackBarBehavior.floating,
               ),

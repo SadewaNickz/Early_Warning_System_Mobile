@@ -58,7 +58,7 @@ class WaterLevelChartPanel extends StatelessWidget {
                     ),
                   ),
                   const Text(
-                    'Sensor radar telemetry',
+                    'Perubahan tinggi air',
                     style: TextStyle(fontSize: 10, color: AppTheme.textMuted),
                   ),
                 ],
@@ -336,7 +336,7 @@ class WaterLevelChartPanel extends StatelessWidget {
                   Container(width: 12, height: 2, color: const Color(0xFFD69F42)),
                   const SizedBox(width: 5),
                   Text(
-                    'Ambang Batas (${selectedStation.limit} m)',
+                    'Batas tinggi air (${selectedStation.limit} m)',
                     style: const TextStyle(fontSize: 10, color: AppTheme.textMuted),
                   ),
                 ],

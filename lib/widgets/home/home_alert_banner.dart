@@ -52,7 +52,7 @@ class HomeAlertBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Siaga: ${station.name}',
+                  '${station.computedStatus} · ${station.name}',
                   style: TextStyle(
                     color: textColor,
                     fontSize: 12.5,
@@ -61,7 +61,8 @@ class HomeAlertBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  'Tinggi air ${station.height} m mendekati batas talut ${station.limit} m. Pantau akumulasi hujan hari ini (${station.dailyRainLabel}).',
+                  'Tinggi air saat ini ${station.height} m. '
+                  'Batas tinggi air ${station.limit} m.',
                   style: TextStyle(color: subColor, fontSize: 11),
                 ),
               ],
