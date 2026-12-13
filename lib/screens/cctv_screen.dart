@@ -3,7 +3,9 @@ import 'package:video_player/video_player.dart';
 import '../services/ews_data_service.dart';
 
 class CctvScreen extends StatelessWidget {
-  const CctvScreen({super.key});
+  const CctvScreen({super.key, this.stationId});
+
+  final String? stationId;
 
   static const cameras = [
     (
@@ -24,6 +26,9 @@ class CctvScreen extends StatelessWidget {
     ),
   ];
 
+  static bool hasCamera(String stationId) =>
+      cameras.any((camera) => camera.$2 == stationId && camera.$3.isNotEmpty);
+
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('CCTV sungai')),
@@ -37,6 +42,7 @@ class CctvScreen extends StatelessWidget {
                           : Axis.vertical,
                   children: [
                     for (final (name, stationId, url) in cameras)
+                      if (this.stationId == null || this.stationId == stationId)
                       Expanded(
                           child: Card(
                               clipBehavior: Clip.antiAlias,

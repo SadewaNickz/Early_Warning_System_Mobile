@@ -106,13 +106,13 @@ class StationDetailSheet {
               ),
               const SizedBox(height: 16),
 
-              if (station.id == 'ST-BUGANGAN')
+              if (CctvScreen.hasCamera(station.id))
                 OutlinedButton.icon(
                   onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const CctvScreen()),
+                    MaterialPageRoute(builder: (_) => CctvScreen(stationId: station.id)),
                   ),
                   icon: const Icon(Icons.videocam_outlined),
-                  label: const Text('Buka CCTV Sungai Bugangan'),
+                  label: const Text('Buka CCTV'),
                 )
               else
                 const Text('CCTV belum dikonfigurasi untuk lokasi ini.'),
