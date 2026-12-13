@@ -182,12 +182,15 @@ class EwsDataService extends ChangeNotifier {
       _stations.where((s) => s.computedStatus == 'Bahaya' || s.computedStatus == 'Mendekati batas').toList();
 
   // Methods
-  void updateStationLimit(int index, double newLimit) {
-    if (index >= 0 && index < _stations.length) {
-      _stations[index] = _stations[index].copyWith(limit: newLimit);
-      unawaited(_alerts('limits', _limits));
-      notifyListeners();
-    }
+  Future<bool> saveLimits(int index, Map<String,double> limits) async {
+    final station = _stations[index];
+    final response = await http.put(buildUri('/api/alert-limits/${station.id}'),
+      headers: {...authHeaders, 'Content-Type':'application/json'}, body: jsonEncode(limits)
+    ).timeout(const Duration(seconds: 8));
+    if (response.statusCode != 200) return false;
+    _stations[index] = station.copyWith(limit:limits['talut'], alertLimits:limits);
+    notifyListeners();
+    return true;
   }
 
   Future<void> _revoke(Map<String, String> headers) async {
@@ -207,6 +210,16 @@ class EwsDataService extends ChangeNotifier {
     Map<String, dynamic> totals = {};
     final Map<String, double> latestHeights = {};
     try {
+      final rulesFuture = http.get(buildUri('/api/alert-limits'), headers: authHeaders)
+        .timeout(const Duration(seconds: 5)).then((response) {
+          if (session != _token || response.statusCode != 200) return;
+          final rules = jsonDecode(response.body) as Map;
+          for (var i = 0; i < _stations.length; i++) {
+            final station = _stations[i];
+            final values = Map<String,num>.from(rules[station.id]).map((k,v) => MapEntry(k,v.toDouble()));
+            _stations[i] = station.copyWith(limit:values['talut'], alertLimits:values);
+          }
+        }).catchError((_) {});
       final rainFuture = http
           .get(gatewayUri('/api/rainfall/today', {'mode': gatewayMode}), headers: authHeaders)
           .timeout(const Duration(seconds: 5))
@@ -271,7 +284,7 @@ class EwsDataService extends ChangeNotifier {
         } catch (_) {}
       });
 
-      await Future.wait([rainFuture, ...latestFutures, ...historyFutures]);
+      await Future.wait([rulesFuture, rainFuture, ...latestFutures, ...historyFutures]);
     } finally {
       _loadingRain = false;
     }

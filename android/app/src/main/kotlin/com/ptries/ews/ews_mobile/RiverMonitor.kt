@@ -1,4 +1,4 @@
-﻿package com.ptries.ews.ews_mobile
+package com.ptries.ews.ews_mobile
 
 import android.app.*
 import android.content.Intent
@@ -52,24 +52,24 @@ class RiverMonitor : Service() {
     private fun poll(config: JSONObject) {
         val mode = config.getString("mode")
         val names = config.getJSONObject("stations")
-        val limits = JSONObject(getSharedPreferences("river", MODE_PRIVATE).getString("limits", "{}") ?: "{}")
+        val limits = read(config, "/api/alert-limits") ?: return
         val rain = runCatching { read(config, "/api/rainfall/today?mode=$mode")?.optJSONObject("last_hour") }.getOrNull()
         for (id in names.keys()) {
             if (!active) return
+            val rule = limits.optJSONObject(id) ?: continue
             val name = names.getString(id)
             val mm = rain?.optDouble(id) ?: Double.NaN
             if (mm.isFinite()) publish("$id-rain", name, mode, when {
-                mm >= 10 -> "Hujan lebat"
-                mm >= 1 -> "Hujan ringan"
-                mm > 0 -> "Gerimis"
+                mm >= rule.getDouble("heavy") -> "Hujan lebat"
+                mm >= rule.getDouble("light") -> "Hujan ringan"
                 else -> ""
             })
             val data = runCatching { read(config, "/api/latest?mode=$mode&node_id=$id") }.getOrNull() ?: continue
             val height = data.optDouble("water_level")
-            val limit = limits.optDouble(id)
+            val limit = rule.getDouble("danger")
             if (height.isFinite() && limit > 0) publish("$id-water", name, mode, when {
-                height > limit -> "Bahaya: air melebihi talut"
-                height >= limit * 0.8 -> "Air mendekati talut"
+                height >= limit -> "Bahaya"
+                height >= rule.getDouble("warning") -> "Air mendekati talut"
                 else -> ""
             })
         }
@@ -77,7 +77,7 @@ class RiverMonitor : Service() {
 
     private fun publish(key: String, name: String, mode: String, status: String) {
         if (!active || previous[key] == status) return
-        if (status.isEmpty() || status == "Hujan ringan") { previous[key] = status; return }
+        if (status.isEmpty()) { previous[key] = status; return }
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)

@@ -23,6 +23,10 @@ class StationModel {
 
   /// Batas ambang talut sungai dalam meter
   final double limit;
+  final Map<String,double>? alertLimits;
+  Map<String,double> get thresholds => alertLimits ?? {
+    'talut':limit, 'warning':limit * 0.8, 'danger':limit, 'drizzle':0, 'light':1, 'heavy':10
+  };
 
   /// Status koneksi sensor IoT Gateway (true: online, false: terputus)
   final bool online;
@@ -34,14 +38,15 @@ class StationModel {
     required this.height,
     this.rain,
     required this.limit,
+    this.alertLimits,
     required this.online,
   });
 
   /// Status terhitung secara otomatis berdasarkan TMA vs Ambang Talut
   String get computedStatus {
     if (!online) return 'Data terputus';
-    if (height > limit) return 'Bahaya';
-    if (height >= limit * 0.8) return 'Mendekati batas';
+    if (height >= thresholds['danger']!) return 'Bahaya';
+    if (height >= thresholds['warning']!) return 'Mendekati batas';
     return 'Aman';
   }
 
@@ -101,6 +106,7 @@ class StationModel {
     double? rain,
     bool clearRain = false,
     double? limit,
+    Map<String,double>? alertLimits,
     bool? online,
   }) {
     return StationModel(
@@ -110,6 +116,7 @@ class StationModel {
       height: height ?? this.height,
       rain: clearRain ? null : rain ?? this.rain,
       limit: limit ?? this.limit,
+      alertLimits: alertLimits ?? this.alertLimits,
       online: online ?? this.online,
     );
   }

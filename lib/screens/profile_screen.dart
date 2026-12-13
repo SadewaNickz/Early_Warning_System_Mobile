@@ -14,6 +14,38 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   final EwsDataService _dataService = EwsDataService();
 
+  Future<void> _editLimits(int index) async {
+    final station = _dataService.stations[index];
+    final values = Map<String,double>.of(station.thresholds);
+    const labels = {'talut':'Batas talut (m)', 'warning':'Mendekati talut mulai (m)',
+      'danger':'Bahaya mulai (m)', 'drizzle':'Gerimis mulai (mm/jam)',
+      'light':'Hujan ringan mulai (mm/jam)', 'heavy':'Hujan lebat mulai (mm/jam)'};
+    String? error;
+    bool saving = false;
+    await showDialog<void>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, change) => AlertDialog(
+      title: Text(station.name),
+      content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        for (final field in labels.entries) TextFormField(
+          initialValue: values[field.key].toString(), decoration: InputDecoration(labelText:field.value),
+          keyboardType: const TextInputType.numberWithOptions(decimal:true),
+          onChanged: (v) => values[field.key] = double.tryParse(v.replaceAll(',', '.')) ?? double.nan,
+        ),
+        if (error != null) Text(error!),
+      ])),
+      actions: [TextButton(onPressed: saving ? null : () async {
+        change(() => saving = true);
+        try {
+          if (values.values.any((v) => !v.isFinite) || !await _dataService.saveLimits(index, values)) {
+            throw const FormatException();
+          }
+          if (ctx.mounted) Navigator.pop(ctx);
+        } catch (_) {
+          if (ctx.mounted) change(() { saving = false; error = 'Gagal menyimpan. Periksa nilai, urutan ambang, dan koneksi.'; });
+        }
+      }, child: const Text('Simpan'))],
+    )));
+  }
+
   void _showLogoutDialog(BuildContext context) {
     showDialog(
       context: context,
@@ -172,27 +204,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        Row(
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.remove_circle_outline, size: 19, color: AppTheme.textMuted),
-                              onPressed: () {
-                                if (s.limit > 1.0) {
-                                  _dataService.updateStationLimit(index, s.limit - 0.25);
-                                }
-                              },
-                            ),
-                            Text(
-                              '${s.limit.toStringAsFixed(2)} m',
-                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppTheme.danger),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.add_circle_outline, size: 19, color: AppTheme.brandGreen),
-                              onPressed: () {
-                                _dataService.updateStationLimit(index, s.limit + 0.25);
-                              },
-                            ),
-                          ],
+                        TextButton(
+                          onPressed: _dataService.currentUser.role.toLowerCase() == 'administrator'
+                              ? () => _editLimits(index) : null,
+                          child: const Text('Atur notifikasi'),
                         ),
                       ],
                     ),
